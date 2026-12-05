@@ -81,8 +81,10 @@ files efficiently with <code>datasusr</code>.</p>
 <h2 id="column-selection">Column selection<a class="anchor" aria-label="anchor" href="#column-selection"></a>
 </h2>
 <p>The single most effective way to speed up reads is to select only the
-columns you need. The C parser skips over unneeded fields at the byte
-level, so fewer columns means less allocation and less parsing:</p>
+columns you need. The reader skips over unneeded fields at the byte
+level, so fewer columns means less allocation and less parsing. Three of
+the 60 columns of <code>PAPE2401.dbc</code> (1.3 million rows) take 0.8
+s and 159 MB, against 2.9 s and 757 MB for the whole file:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://strategicprojects.github.io/datasusr/">datasusr</a></span><span class="op">)</span></span>
 <span></span>
@@ -98,20 +100,28 @@ level, so fewer columns means less allocation and less parsing:</p>
 <div class="section level2">
 <h2 id="type-inference">Type inference<a class="anchor" aria-label="anchor" href="#type-inference"></a>
 </h2>
-<p>When <code>guess_types = TRUE</code> (the default), the reader scans
-every value of each numeric field to decide whether it fits in an
-integer or requires a double. Disabling this skips the scan and relies
-on the DBF field metadata alone:</p>
+<p>When <code>guess_types = TRUE</code> (the default), a numeric field
+becomes an integer column if every value fits in one and a double column
+otherwise. The reader decides this while it reads, so inference costs
+almost nothing: on <code>PAPE2401.dbc</code> the read takes the same
+time with and without it.</p>
+<p><code>guess_types = FALSE</code> takes the type from the DBF field
+definition alone (a numeric field with decimals is a double, one without
+is an integer). Use it when you want the types to depend only on the
+file’s header, not on its values, for example so that the same field has
+the same type in every monthly file:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_datasus_dbc.html">read_datasus_dbc</a></span><span class="op">(</span><span class="st">"RDPE2401.dbc"</span>, guess_types <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
-<p>This is safe for most analyses and can save noticeable time on files
-with millions of rows.</p>
+<p>A value that does not fit the type taken from the header (a number
+above 2,147,483,647 in a field declared without decimals) becomes
+<code>NA</code> in this mode, so prefer the default unless you know the
+fields. Character fields stay character either way.</p>
 </div>
 <div class="section level2">
 <h2 id="explicit-types">Explicit types<a class="anchor" aria-label="anchor" href="#explicit-types"></a>
 </h2>
 <p>When you know exactly which types you need, <code>col_types</code>
-lets you specify them upfront and skip inference entirely:</p>
+lets you specify them upfront:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_datasus_dbc.html">read_datasus_dbc</a></span><span class="op">(</span></span>
 <span>  <span class="st">"RDPE2401.dbc"</span>,</span>

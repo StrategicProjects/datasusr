@@ -58,8 +58,11 @@ read_datasus_dbc(
 - guess_types:
 
   Logical. Inspect numeric fields to distinguish integer-like columns
-  from double columns (default `TRUE`). Disable for faster reads when
-  precise types are not needed.
+  from double columns (default `TRUE`). With `FALSE` the type comes from
+  the field definition alone: a numeric field without decimals is an
+  integer column, and a value that does not fit an integer becomes `NA`.
+  Inference costs almost nothing, so keep the default unless you need
+  types that do not depend on the values.
 
 - col_types:
 

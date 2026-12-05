@@ -44,14 +44,14 @@ datasus_cache_clear(cache, files = file.path(cache, "a.dbc"))
 #> # A tibble: 1 × 2
 #>   path                                                                   removed
 #>   <chr>                                                                  <lgl>  
-#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/RtmprTAdwC/d… TRUE   
+#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/RtmpXClspm/d… TRUE   
 datasus_cache_clear(cache)
 #> ℹ Removing 1 cached file.
 #> ✔ Removed 1 cached file.
 #> # A tibble: 1 × 2
 #>   path                                                                   removed
 #>   <chr>                                                                  <lgl>  
-#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/RtmprTAdwC/d… TRUE   
+#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/RtmpXClspm/d… TRUE   
 
 unlink(cache, recursive = TRUE)
 ```

@@ -104,8 +104,11 @@ encoding). Matching is case-insensitive; any other value is an error.</p></dd>
 
 <dt id="arg-guess-types">guess_types<a class="anchor" aria-label="anchor" href="#arg-guess-types"></a></dt>
 <dd><p>Logical. Inspect numeric fields to distinguish
-integer-like columns from double columns (default <code>TRUE</code>). Disable for
-faster reads when precise types are not needed.</p></dd>
+integer-like columns from double columns (default <code>TRUE</code>). With <code>FALSE</code>
+the type comes from the field definition alone: a numeric field without
+decimals is an integer column, and a value that does not fit an integer
+becomes <code>NA</code>. Inference costs almost nothing, so keep the default unless
+you need types that do not depend on the values.</p></dd>
 
 
 <dt id="arg-col-types">col_types<a class="anchor" aria-label="anchor" href="#arg-col-types"></a></dt>

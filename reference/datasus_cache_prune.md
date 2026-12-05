@@ -55,14 +55,14 @@ datasus_cache_prune(cache, older_than_days = 90)
 #> # A tibble: 1 × 3
 #>   path                                                            removed reason
 #>   <chr>                                                           <lgl>   <chr> 
-#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/Rtmpr… TRUE    older…
+#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/RtmpX… TRUE    older…
 datasus_cache_prune(cache, max_size_bytes = 5)
 #> ℹ Pruning 1 cached file.
 #> ✔ Removed 1 cached file.
 #> # A tibble: 1 × 3
 #>   path                                                            removed reason
 #>   <chr>                                                           <lgl>   <chr> 
-#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/Rtmpr… TRUE    max_s…
+#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/RtmpX… TRUE    max_s…
 
 unlink(cache, recursive = TRUE)
 ```
