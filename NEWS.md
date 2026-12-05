@@ -4,7 +4,7 @@
   memory while it is read: the bundled crate `datasus-core` 0.3.0
   decompresses the record area in a stream, once, and fills the R vectors as
   it goes. Reading the 1.3 million rows of `PAPE2401.dbc` peaks at 757 MB
-  instead of 1241 MB and takes 2.9 s instead of 3.0 s; three of its 60
+  instead of 1241 MB and takes 2.7 s instead of 2.9 s; three of its 60
   columns, 159 MB instead of 643 MB and 0.8 s instead of 0.9 s. The values
   returned are the same.
 - Warnings about the file (a header that declares more records than the file
