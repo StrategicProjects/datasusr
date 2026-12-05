@@ -22,3 +22,6 @@
 ^src/Makevars\.win$
 ^\.git$
 ^benchmarks$
+^CONTRIBUTING\.md$
+^codemeta\.json$
+^DESIGN\.md$
