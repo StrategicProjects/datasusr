@@ -92,10 +92,16 @@ bench::mark(
 ## Memory
 
 `datasusr` never holds the uncompressed file in memory, and writes no
-temporary file. The record area of a `.dbc` is decompressed in a stream,
-twice: once to count the rows and decide the column types, and once to fill
-the R vectors, a batch of rows at a time. Peak memory is therefore close to
-the size of the tibble you get back, plus the compressed file.
+temporary file. The record area of a `.dbc` is decompressed once, in a
+stream, and the R vectors are filled a batch of rows at a time. Peak memory
+is therefore close to the size of the tibble you get back, plus the
+compressed file.
+
+The vectors are allocated before the file is read, for the number of records
+its header declares, and numeric columns start as integer. A column whose
+values turn out to need doubles is converted when the first such value shows
+up, and the vectors are shortened at the end if the file has deleted records
+(rare in DATASUS files); both cost one copy of the column.
 
 To use less memory, read fewer columns (`select`) or fewer rows (`n_max`):
 columns that are not selected are never built. For very large datasets (tens

@@ -4,9 +4,9 @@ version = 3
 
 [[package]]
 name = "datasus-core"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "816ee6b4ed67f934a4f4d51c5194d974a806992a3a1d1df94a23931d0a16962d"
+checksum = "2950c9631460877b8a7406a247199d8e3acf0e881a4d2a2312164fbf62c9513c"
 
 [[package]]
 name = "datasusrs"

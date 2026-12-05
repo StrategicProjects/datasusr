@@ -2,7 +2,7 @@ The R package datasusr bundles the source of the Rust crate below (in
 src/rust/vendor.tar.xz); the compiled library contains code from it. Its
 authors and license, as declared by the crate:
 
-datasus-core 0.2.0
+datasus-core 0.3.0
   Authors:    André Leite
   License:    MIT
   Repository: https://github.com/StrategicProjects/datasus-rs

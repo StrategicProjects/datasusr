@@ -1,11 +1,14 @@
 # datasusr 0.2.1
 
-- **Less memory.** The uncompressed file is no longer held in memory while
-  it is read: the bundled crate `datasus-core` 0.2.0 decompresses the record
-  area in a stream. Reading the 1.3 million rows of `PAPE2401.dbc` peaks at
-  758 MB instead of 1241 MB, and three of its 60 columns at 159 MB instead of
-  643 MB. A full read takes 15 to 25% longer than in 0.2.0, because the file
-  is decompressed twice. The values returned are the same.
+- **Less memory, and faster.** The uncompressed file is no longer held in
+  memory while it is read: the bundled crate `datasus-core` 0.3.0
+  decompresses the record area in a stream, once, and fills the R vectors as
+  it goes. Reading the 1.3 million rows of `PAPE2401.dbc` peaks at 757 MB
+  instead of 1241 MB and takes 2.9 s instead of 3.0 s; three of its 60
+  columns, 159 MB instead of 643 MB and 0.8 s instead of 0.9 s. The values
+  returned are the same.
+- Warnings about the file (a header that declares more records than the file
+  holds) are now raised after the read, not before it.
 - The README and the article "Comparison with healthbR and microdatasus" were
   rewritten with measured times and peak memory against healthbR 0.4.0 and
   microdatasus 3.0.0; the script is in `benchmarks/readers.R`.

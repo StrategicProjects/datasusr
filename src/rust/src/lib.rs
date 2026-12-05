@@ -12,7 +12,7 @@ use std::ffi::{c_char, c_int, c_void, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::PathBuf;
 
-use datasus_core::{ColType, Container, Cursor, Encoding, Error, ReadOptions, Sink, Table};
+use datasus_core::{ColType, Container, Encoding, Error, OnePass, ReadOptions, Sink, Step};
 
 /// R's `NA_integer_` and `NA_logical_`.
 const NA_INT: i32 = i32::MIN;
@@ -122,10 +122,26 @@ fn hash(bytes: &[u8]) -> u64 {
 }
 
 pub struct Handle {
-    table: Table,
-    cursor: Cursor,
+    reader: OnePass,
     na_real: f64,
     text: Vec<Option<TextCol>>,
+    /// Message of the error that stopped the read.
+    error: String,
+    /// Column of the last `PROMOTED` step.
+    promoted: usize,
+}
+
+/// Results of `dsr_next_batch` that are not a number of rows.
+const ERROR: usize = usize::MAX;
+const PROMOTED: usize = usize::MAX - 1;
+const RESTART: usize = usize::MAX - 2;
+
+fn text_columns(reader: &OnePass) -> Vec<Option<TextCol>> {
+    reader
+        .columns()
+        .iter()
+        .map(|f| matches!(f.col_type, Some(ColType::Character) | None).then(TextCol::new))
+        .collect()
 }
 
 struct RSink<'a> {
@@ -216,15 +232,12 @@ unsafe fn open(path: *const c_char, o: &DsrOptions, na_real: f64) -> Result<Hand
             .collect(),
         parse_dates: o.parse_dates != 0,
     };
-    let table = datasus_core::open(path_from(path_bytes), &opts).map_err(|e| match e {
+    let reader = datasus_core::open_one_pass(path_from(path_bytes), &opts).map_err(|e| match e {
         Error::Io(_) => format!("Failed to read DBC file: {}", String::from_utf8_lossy(path_bytes)),
         other => other.to_string(),
     })?;
-    let text = table
-        .columns()
-        .map(|f| matches!(f.col_type, Some(ColType::Character) | None).then(TextCol::new))
-        .collect();
-    Ok(Handle { table, cursor: Cursor::default(), na_real, text })
+    let text = text_columns(&reader);
+    Ok(Handle { reader, na_real, text, error: String::new(), promoted: 0 })
 }
 
 unsafe fn write_err(err: *mut c_char, err_len: usize, msg: &str) {
@@ -276,21 +289,21 @@ pub unsafe extern "C" fn dsr_free(h: *mut Handle) {
 /// `h` must be a live handle.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_n_rows(h: *const Handle) -> usize {
-    (&*h).table.n_rows()
+    (&*h).reader.max_rows()
 }
 
 /// # Safety
 /// `h` must be a live handle.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_n_cols(h: *const Handle) -> usize {
-    (&*h).table.n_cols()
+    (&*h).reader.n_cols()
 }
 
 /// # Safety
 /// `h` must be a live handle.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_n_fields(h: *const Handle) -> usize {
-    (&*h).table.fields().len()
+    (&*h).reader.fields().len()
 }
 
 /// 0 plain DBF, 1 truncated DBF, 2 DBC, 3 whole-file DBC.
@@ -299,7 +312,7 @@ pub unsafe extern "C" fn dsr_n_fields(h: *const Handle) -> usize {
 /// `h` must be a live handle.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_container(h: *const Handle) -> c_int {
-    match (&*h).table.container() {
+    match (&*h).reader.container() {
         Container::PlainDbf => 0,
         Container::TruncatedDbf => 1,
         Container::Dbc => 2,
@@ -313,7 +326,7 @@ pub unsafe extern "C" fn dsr_container(h: *const Handle) -> c_int {
 /// `h` must be a live handle.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_records_len(h: *const Handle) -> usize {
-    (&*h).table.records_len()
+    (&*h).reader.records_len()
 }
 
 /// Name of selected column `i` (not NUL-terminated; length in `len`).
@@ -322,7 +335,7 @@ pub unsafe extern "C" fn dsr_records_len(h: *const Handle) -> usize {
 /// `h` must be a live handle, `i < dsr_n_cols(h)`, `len` writable.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_col_name(h: *const Handle, i: usize, len: *mut usize) -> *const c_char {
-    let name = &(&*h).table.columns().nth(i).unwrap().name;
+    let name = &(&*h).reader.columns()[i].name;
     *len = name.len();
     name.as_ptr() as *const c_char
 }
@@ -333,7 +346,7 @@ pub unsafe extern "C" fn dsr_col_name(h: *const Handle, i: usize, len: *mut usiz
 /// `h` must be a live handle and `i < dsr_n_cols(h)`.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_col_type(h: *const Handle, i: usize) -> c_int {
-    match (&*h).table.columns().nth(i).unwrap().col_type {
+    match (&*h).reader.columns()[i].col_type {
         Some(ColType::Integer) => 1,
         Some(ColType::Double) => 2,
         Some(ColType::Logical) => 3,
@@ -346,14 +359,14 @@ pub unsafe extern "C" fn dsr_col_type(h: *const Handle, i: usize) -> c_int {
 /// `h` must be a live handle.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_n_warnings(h: *const Handle) -> usize {
-    (&*h).table.warnings().len()
+    (&*h).reader.warnings().len()
 }
 
 /// # Safety
 /// `h` must be a live handle, `i < dsr_n_warnings(h)`, `len` writable.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_warning(h: *const Handle, i: usize, len: *mut usize) -> *const c_char {
-    let w = &(&*h).table.warnings()[i];
+    let w = &(&*h).reader.warnings()[i];
     *len = w.len();
     w.as_ptr() as *const c_char
 }
@@ -361,11 +374,17 @@ pub unsafe extern "C" fn dsr_warning(h: *const Handle, i: usize, len: *mut usize
 /// Decode up to `max_rows` rows.  `dest[c]` is the data pointer of the R
 /// vector of column `c` (ignored for character columns); values go to
 /// elements `row_offset..`.  Returns the number of rows decoded, 0 at the
-/// end, `SIZE_MAX` on an internal error.
+/// end, or:
+///
+/// - `SIZE_MAX`: an error; the message is in `dsr_last_error`;
+/// - `SIZE_MAX - 1`: column `dsr_promoted_col` changed from integer to
+///   double; convert the rows read so far and pass the new pointer;
+/// - `SIZE_MAX - 2`: start over; ask again for the number of rows and the
+///   type of every column, and read from row 0.
 ///
 /// # Safety
 /// `h` must be a live handle; `dest` must hold `dsr_n_cols(h)` pointers to
-/// vectors of `dsr_n_rows(h)` elements of the column's type.
+/// vectors of `dsr_n_rows(h)` elements of the column's current type.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_next_batch(
     h: *mut Handle,
@@ -374,15 +393,64 @@ pub unsafe extern "C" fn dsr_next_batch(
     max_rows: usize,
 ) -> usize {
     let h = &mut *h;
-    let dest = std::slice::from_raw_parts(dest, h.table.n_cols());
-    catch_unwind(AssertUnwindSafe(|| {
+    let dest = std::slice::from_raw_parts(dest, h.reader.n_cols());
+    let step = catch_unwind(AssertUnwindSafe(|| {
         for t in h.text.iter_mut().flatten() {
             t.start_batch();
         }
         let mut sink = RSink { dest, base: row_offset, na_real: h.na_real, text: &mut h.text };
-        h.table.read_rows(&mut h.cursor, max_rows, &mut sink)
-    }))
-    .unwrap_or(usize::MAX)
+        h.reader.next(max_rows, &mut sink)
+    }));
+    match step {
+        Ok(Ok(Step::Rows(n))) => n,
+        Ok(Ok(Step::End)) => 0,
+        Ok(Ok(Step::Promoted(col))) => {
+            h.promoted = col;
+            PROMOTED
+        }
+        Ok(Ok(Step::Restart)) => {
+            h.text = text_columns(&h.reader);
+            RESTART
+        }
+        Ok(Err(e)) => {
+            h.error = e.to_string();
+            ERROR
+        }
+        Err(_) => {
+            h.error = "Internal error while parsing DBF records.".to_string();
+            ERROR
+        }
+    }
+}
+
+/// Rows read so far; the number of rows of the result once the read ended.
+///
+/// # Safety
+/// `h` must be a live handle.
+#[no_mangle]
+pub unsafe extern "C" fn dsr_rows(h: *const Handle) -> usize {
+    (&*h).reader.rows()
+}
+
+/// Column of the last `SIZE_MAX - 1` result of `dsr_next_batch`.
+///
+/// # Safety
+/// `h` must be a live handle.
+#[no_mangle]
+pub unsafe extern "C" fn dsr_promoted_col(h: *const Handle) -> usize {
+    (&*h).promoted
+}
+
+/// Message of the last `SIZE_MAX` result of `dsr_next_batch` (not
+/// NUL-terminated; length in `len`).
+///
+/// # Safety
+/// `h` must be a live handle, `len` writable.
+#[no_mangle]
+pub unsafe extern "C" fn dsr_last_error(h: *const Handle, len: *mut usize) -> *const c_char {
+    let e = &(&*h).error;
+    *len = e.len();
+    e.as_ptr() as *const c_char
 }
 
 /// Character values of column `col` for the last batch: `n_values` byte
