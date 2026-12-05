@@ -22,3 +22,97 @@
   border-left: .25rem solid #8250df;
   padding: .625rem;
 }
+
+/* Tables of the home page and of the articles */
+
+main table.table:not([class*='banner']) {
+  display: table;
+  width: auto !important;
+  max-width: 100%;
+  margin: 1.25rem 0 1.5rem;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+main table.table:not([class*='banner']) > :not(caption) > * > * {
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+  background: none;
+  box-shadow: none;
+}
+
+main table.table:not([class*='banner']) thead th {
+  background: #f3f6fa;
+  color: #1f2d3d;
+  font-weight: 600;
+  white-space: nowrap;
+  border-bottom: 2px solid #c9d3df;
+  vertical-align: bottom;
+}
+
+main table.table:not([class*='banner']) tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+main table.table:not([class*='banner']) tbody tr:hover > * {
+  background: #f8fafc;
+}
+
+/* The first column names the row */
+main table.table:not([class*='banner']) tbody td:first-child {
+  font-weight: 500;
+  color: #1f2d3d;
+}
+
+main table.table:not([class*='banner']) code {
+  font-size: 0.88em;
+  white-space: nowrap;
+}
+
+/* Wide tables scroll inside themselves on narrow screens */
+@media (max-width: 767.98px) {
+  main table.table:not([class*='banner']) {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    font-size: 0.86rem;
+  }
+
+  main table.table:not([class*='banner']) th,
+  main table.table:not([class*='banner']) td {
+    min-width: 7rem;
+    hyphens: none;
+  }
+
+  /* rows of figures are not broken: the table scrolls instead */
+  main table.table:not([class*='banner']) tbody tr:has(+ tr > td:first-child:empty) > *,
+  main table.table:not([class*='banner']) tbody tr:has(> td:first-child:empty) > * {
+    white-space: nowrap;
+    min-width: 0;
+  }
+}
+
+/* pandoc gives the columns of a long table fixed widths: let the content decide */
+main table.table:not([class*='banner']) col {
+  width: auto !important;
+}
+
+main table.table:not([class*='banner']) tbody td:first-child {
+  white-space: nowrap;
+}
+
+/* A row with an empty first cell continues the row above it */
+main table.table:not([class*='banner']) tbody tr:has(+ tr > td:first-child:empty) > * {
+  border-bottom: 0;
+  padding-bottom: 0.15rem;
+}
+
+main table.table:not([class*='banner']) tbody tr:has(> td:first-child:empty) > * {
+  padding-top: 0.15rem;
+  color: #5b6875;
+}

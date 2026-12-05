@@ -7,8 +7,6 @@ template:
     primary: "#0d6efd"
     border-radius: 0.5rem
     btn-border-radius: 0.25rem
-  includes:
-    in_header: pkgdown/extra.css
 
 home:
   title: "datasusr - Fast Access to Brazilian Public Health Data from DATASUS"
