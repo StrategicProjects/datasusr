@@ -21,3 +21,16 @@ A tibble with columns \code{path} and \code{removed}.
 Removes files from the cache directory. By default all cached files are
 removed; pass a character vector to \code{files} to remove specific paths.
 }
+\examples{
+# A throwaway cache with two files.
+cache <- file.path(tempdir(), "datasusr-example-clear")
+dir.create(cache, showWarnings = FALSE)
+writeBin(raw(10), file.path(cache, "a.dbc"))
+writeBin(raw(10), file.path(cache, "b.dbc"))
+
+# Remove one file, then everything that is left.
+datasus_cache_clear(cache, files = file.path(cache, "a.dbc"))
+datasus_cache_clear(cache)
+
+unlink(cache, recursive = TRUE)
+}

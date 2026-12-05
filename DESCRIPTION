@@ -1,7 +1,7 @@
 Package: datasusr
 Type: Package
 Title: Fast Access to Brazilian Public Health Data from 'DATASUS'
-Version: 0.2.0
+Version: 0.2.1
 Authors@R: c(
     person("André", "Leite", email = "leite@castlab.org", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-4718-9766")),

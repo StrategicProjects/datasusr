@@ -299,7 +299,7 @@ pub unsafe extern "C" fn dsr_n_fields(h: *const Handle) -> usize {
 /// `h` must be a live handle.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_container(h: *const Handle) -> c_int {
-    match (&*h).table.data().container() {
+    match (&*h).table.container() {
         Container::PlainDbf => 0,
         Container::TruncatedDbf => 1,
         Container::Dbc => 2,
@@ -313,7 +313,7 @@ pub unsafe extern "C" fn dsr_container(h: *const Handle) -> c_int {
 /// `h` must be a live handle.
 #[no_mangle]
 pub unsafe extern "C" fn dsr_records_len(h: *const Handle) -> usize {
-    (&*h).table.data().records().len()
+    (&*h).table.records_len()
 }
 
 /// Name of selected column `i` (not NUL-terminated; length in `len`).

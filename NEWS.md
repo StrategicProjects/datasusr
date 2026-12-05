@@ -1,3 +1,23 @@
+# datasusr 0.2.1
+
+- **Less memory.** The uncompressed file is no longer held in memory while
+  it is read: the bundled crate `datasus-core` 0.2.0 decompresses the record
+  area in a stream. Reading the 1.3 million rows of `PAPE2401.dbc` peaks at
+  758 MB instead of 1241 MB, and three of its 60 columns at 159 MB instead of
+  643 MB. A full read takes 15 to 25% longer than in 0.2.0, because the file
+  is decompressed twice. The values returned are the same.
+- The README and the article "Comparison with healthbR and microdatasus" were
+  rewritten with measured times and peak memory against healthbR 0.4.0 and
+  microdatasus 3.0.0; the script is in `benchmarks/readers.R`.
+- `datasus_ftp_ls()` no longer prints two spaces before "entries" in its
+  closing message.
+- `datasus_cache_clear()` and `datasus_cache_prune()` now have examples.
+- The internal catalog tables no longer have help pages.
+- Tests: `datasus_ftp_ls()`, `datasus_get_territory()`, the cache helpers,
+  the verbose output and the argument checks of `read_datasus_dbc()` are now
+  tested, all offline. Test coverage went from 74% to 97%, and is measured on
+  every push by a new GitHub Actions workflow.
+
 # datasusr 0.2.0
 
 The compiled reader is now the Rust crate

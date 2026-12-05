@@ -230,3 +230,58 @@ test_that("n_max is floored to a whole number of rows", {
   expect_equal(nrow(read_datasus_dbc(p, n_max = 2, verbose = FALSE)), 2L)
   expect_error(read_datasus_dbc(p, n_max = 0.5, verbose = FALSE), "n_max")
 })
+
+test_that("arguments are validated before the file is read", {
+  p <- make_dbf(list(list(name = "X", type = "C", len = 1)), " A")
+  expect_error(read_datasus_dbc(NA_character_), "file")
+  expect_error(read_datasus_dbc(c(p, p)), "file")
+  expect_error(rd(p, select = 1L), "select")
+  expect_error(rd(p, trim_ws = NA), "trim_ws")
+  expect_error(rd(p, encoding = NA_character_), "encoding")
+  expect_error(rd(p, guess_types = "yes"), "guess_types")
+  expect_error(rd(p, col_types = c("double")), "named character vector")
+  expect_error(rd(p, col_types = list(X = 1)), "named character vector")
+  expect_error(rd(p, col_types = c(X = "factor")), "Invalid type")
+  expect_error(rd(p, parse_dates = NA), "parse_dates")
+  expect_error(read_datasus_dbc(p, verbose = NA), "verbose")
+})
+
+test_that("verbose = TRUE describes the container and the result", {
+  fields <- list(list(name = "X", type = "C", len = 1))
+  read_verbose <- function(path) {
+    out <- NULL
+    printed <- capture.output(
+      msgs <- testthat::capture_messages(
+        suppressWarnings(out <- read_datasus_dbc(path, verbose = TRUE))
+      )
+    )
+    list(out = out, text = paste(c(printed, msgs), collapse = "\n"))
+  }
+
+  plain <- read_verbose(make_dbf(fields, c(" A", " B")))
+  expect_equal(plain$out$x, c("A", "B"))
+  expect_match(plain$text, "complete DBF file")
+  expect_match(plain$text, "DBF rows: 2")
+  expect_match(plain$text, "Read complete: 2 rows x 1 columns")
+
+  # header announces 3 records, the file holds 2 and has no EOF marker
+  full <- make_dbf(fields, c(" A", " B"), n_records = 3L)
+  bytes <- readBin(full, "raw", file.size(full))
+  short <- tempfile(fileext = ".dbf")
+  writeBin(bytes[-length(bytes)], short)
+  truncated <- read_verbose(short)
+  expect_match(truncated$text, "truncated plain DBF")
+
+  # literal-only PKWare DCL stream for one record " X" (see the test above)
+  bits <- c(as.integer(intToBits(0))[1:8], as.integer(intToBits(4))[1:8])
+  for (b in as.integer(charToRaw(" X"))) bits <- c(bits, 0L, as.integer(intToBits(b))[1:8])
+  bits <- c(bits, 1L, rep(0L, 7), rep(1L, 8))
+  bits <- c(bits, rep(0L, (-length(bits)) %% 8L))
+  payload <- as.raw(colSums(matrix(bits, nrow = 8) * 2^(0:7)))
+  hdr <- readBin(make_dbf(fields, " A"), "raw", 65L)
+  dbc <- tempfile(fileext = ".dbc")
+  writeBin(c(hdr, raw(4), payload), dbc)
+  compressed <- read_verbose(dbc)
+  expect_equal(compressed$out$x, "X")
+  expect_match(compressed$text, "decompressed successfully")
+})

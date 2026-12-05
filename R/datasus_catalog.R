@@ -4,7 +4,7 @@
 #' Internal DATASUS source catalog
 #'
 #' @return A tibble.
-#' @keywords internal
+#' @noRd
 .datasus_sources_tbl <- function() {
   tibble::tribble(
     ~source,            ~description,                                                                 ~default_scope, ~supports_month, ~supports_uf, ~access,     ~verified,
@@ -31,7 +31,7 @@
 #' Internal DATASUS modality catalog
 #'
 #' @return A tibble.
-#' @keywords internal
+#' @noRd
 .datasus_modalities_tbl <- function() {
   tibble::tribble(
     ~modality_code, ~modality,       ~description,                              ~subdir,
@@ -48,7 +48,7 @@
 #' Internal DATASUS program catalog
 #'
 #' @return A tibble.
-#' @keywords internal
+#' @noRd
 .datasus_programs_tbl <- function() {
   tibble::tribble(
     ~file_type, ~description,                                  ~scope,
@@ -61,7 +61,7 @@
 #' Internal DATASUS file type catalog
 #'
 #' @return A tibble.
-#' @keywords internal
+#' @noRd
 .datasus_file_types_tbl <- function() {
   tbl <- tibble::tribble(
     ~source,            ~file_type, ~description,                                                               ~scope, ~frequency, ~availability,
@@ -147,7 +147,7 @@
 #' Internal path templates for DATASUS FTP
 #'
 #' @return A tibble.
-#' @keywords internal
+#' @noRd
 .datasus_path_templates_tbl <- function() {
   tibble::tribble(
     ~source,    ~file_type,      ~period,       ~path,
@@ -205,7 +205,7 @@
 #' Internal FTP paths for territorial and documentation resources
 #'
 #' @return A named list of FTP URLs.
-#' @keywords internal
+#' @noRd
 .datasus_extra_paths <- function() {
   list(
     territory_tables     = "ftp://ftp.datasus.gov.br/territorio/tabelas/",
@@ -343,7 +343,7 @@ datasus_ftp_ls <- function(path, timeout = 120, ftp_use_epsv = FALSE, verbose = 
     timeout = timeout
   )
   res <- tryCatch(
-    curl::curl_fetch_memory(url, handle = handle),
+    .datasus_ftp_fetch(url, handle),
     error = function(e) {
       cli::cli_abort(c(
         "Could not connect to the DATASUS FTP.",
@@ -364,11 +364,16 @@ datasus_ftp_ls <- function(path, timeout = 120, ftp_use_epsv = FALSE, verbose = 
 
   if (isTRUE(verbose)) {
     cli::cli_alert_success(
-      "FTP listing complete: {format(nrow(out), big.mark = ',')} {cli::qty(nrow(out))} entr{?y/ies} found."
+      "FTP listing complete: {format(nrow(out), big.mark = ',')}{cli::qty(nrow(out))} entr{?y/ies} found."
     )
   }
 
   out
+}
+
+# The network call of datasus_ftp_ls(), kept apart so that tests can replace it.
+.datasus_ftp_fetch <- function(url, handle) {
+  curl::curl_fetch_memory(url, handle = handle)
 }
 
 #' Build DATASUS FTP paths from filters
@@ -922,6 +927,19 @@ datasus_cache_info <- function(cache_dir = NULL, verbose = TRUE) {
 #'
 #' @return A tibble with columns `path` and `removed`.
 #' @export
+#'
+#' @examples
+#' # A throwaway cache with two files.
+#' cache <- file.path(tempdir(), "datasusr-example-clear")
+#' dir.create(cache, showWarnings = FALSE)
+#' writeBin(raw(10), file.path(cache, "a.dbc"))
+#' writeBin(raw(10), file.path(cache, "b.dbc"))
+#'
+#' # Remove one file, then everything that is left.
+#' datasus_cache_clear(cache, files = file.path(cache, "a.dbc"))
+#' datasus_cache_clear(cache)
+#'
+#' unlink(cache, recursive = TRUE)
 datasus_cache_clear <- function(cache_dir = NULL, files = NULL, verbose = TRUE) {
   cache_dir <- datasus_cache_dir(cache_dir)
   cache_tbl <- datasus_cache_list(cache_dir)
@@ -968,6 +986,20 @@ datasus_cache_clear <- function(cache_dir = NULL, files = NULL, verbose = TRUE) 
 #'
 #' @return A tibble with columns `path`, `removed`, and `reason`.
 #' @export
+#'
+#' @examples
+#' # A throwaway cache with one recent and one old file.
+#' cache <- file.path(tempdir(), "datasusr-example-prune")
+#' dir.create(cache, showWarnings = FALSE)
+#' writeBin(raw(10), file.path(cache, "recent.dbc"))
+#' writeBin(raw(10), file.path(cache, "old.dbc"))
+#' Sys.setFileTime(file.path(cache, "old.dbc"), Sys.time() - 100 * 86400)
+#'
+#' # Drop files older than 90 days, then keep the cache under 5 bytes.
+#' datasus_cache_prune(cache, older_than_days = 90)
+#' datasus_cache_prune(cache, max_size_bytes = 5)
+#'
+#' unlink(cache, recursive = TRUE)
 datasus_cache_prune <- function(cache_dir = NULL, max_size_bytes = NULL,
                                 older_than_days = NULL, verbose = TRUE) {
   cache_dir <- datasus_cache_dir(cache_dir)

@@ -430,3 +430,135 @@ test_that("datasus_fetch treats SINAN_P as the preliminary alias of SINAN", {
   expect_equal(out$size, 10)
   expect_equal(.datasus_prelim_rows(files), c(FALSE, TRUE))
 })
+
+# ---- verbose and edge branches ----------------------------------------------
+
+test_that("datasus_list_files reports progress and unmatched listings", {
+  local_mocked_bindings(
+    datasus_ftp_ls = function(path, ...) {
+      tibble::tibble(ftp_url = path, entry = c("RDPE2401.dbc", "LEIA.txt"))
+    },
+    .package = "datasusr"
+  )
+  expect_message(
+    out <- datasus_list_files("SIHSUS", "RD", year = 2024, month = 1, uf = "PE"),
+    "1 file found"
+  )
+  expect_equal(out$file_name, "RDPE2401.dbc")
+
+  # nothing in the directory matches: say what was tried
+  expect_message(
+    none <- datasus_list_files("SIHSUS", "RD", year = 2024, month = 1, uf = "AC"),
+    "No files matched"
+  )
+  expect_equal(nrow(none), 0L)
+})
+
+test_that("cache helpers handle empty caches, explicit files and size limits", {
+  missing_dir <- file.path(tmp_dir(), "never-created")
+  expect_equal(nrow(datasus_cache_list(missing_dir)), 0L)
+
+  cache <- tmp_dir()
+  expect_message(cl <- datasus_cache_clear(cache), "already empty")
+  expect_named(cl, c("path", "removed"))
+  expect_message(pr <- datasus_cache_prune(cache, older_than_days = 1), "nothing to prune")
+  expect_named(pr, c("path", "removed", "reason"))
+
+  old <- file.path(cache, "old.dbc")
+  mid <- file.path(cache, "mid.dbc")
+  new <- file.path(cache, "new.dbc")
+  writeBin(raw(1000), old)
+  writeBin(raw(1000), mid)
+  writeBin(raw(1000), new)
+  now <- Sys.time()
+  Sys.setFileTime(old, now - 3 * 86400)
+  Sys.setFileTime(mid, now - 2 * 86400)
+  Sys.setFileTime(new, now - 1 * 86400)
+
+  expect_message(info <- datasus_cache_info(cache), "Files: 3")
+  expect_equal(info$total_size_bytes, 3000)
+
+  # no rule matches
+  expect_message(
+    pr <- datasus_cache_prune(cache, older_than_days = 30, max_size_bytes = 1e6),
+    "No cached files matched"
+  )
+  expect_equal(nrow(pr), 0L)
+
+  # room for two files: the least recently used one goes
+  expect_message(
+    pr <- datasus_cache_prune(cache, max_size_bytes = 2000),
+    "Removed 1 cached file"
+  )
+  expect_equal(basename(pr$path), "old.dbc")
+  expect_equal(pr$reason, "max_size_bytes")
+  expect_setequal(datasus_cache_list(cache)$file_name, c("mid.dbc", "new.dbc"))
+
+  # clearing named files leaves the others; unknown paths are ignored
+  expect_message(
+    cl <- datasus_cache_clear(cache, files = c(mid, file.path(cache, "nope.dbc"))),
+    "Removed 1 cached file"
+  )
+  expect_equal(basename(cl$path), "mid.dbc")
+  expect_equal(datasus_cache_list(cache)$file_name, "new.dbc")
+})
+
+test_that("datasus_download lists files itself and handles empty listings", {
+  empty <- local_src_files()[0, ]
+  local_mocked_bindings(
+    datasus_list_files = function(...) empty,
+    .package = "datasusr"
+  )
+  expect_message(
+    out <- datasus_download(source = "SIM", file_type = "DO", year = 2022,
+                            cache_dir = tmp_dir()),
+    "No files to download"
+  )
+  expect_equal(nrow(out), 0L)
+  expect_true(all(c("local_file", "downloaded", "success", "error") %in% names(out)))
+})
+
+test_that("datasus_download accepts a data frame and reports cache reuse", {
+  files <- as.data.frame(local_src_files()[1, ])
+  cache <- tmp_dir()
+  first <- suppressMessages(datasus_download(files, cache_dir = cache))
+  expect_s3_class(first, "tbl_df")
+  expect_true(first$downloaded)
+  expect_true(first$success)
+
+  expect_message(
+    second <- datasus_download(files, cache_dir = cache),
+    "1 file reused from cache"
+  )
+  expect_false(second$downloaded)
+  expect_true(second$success)
+})
+
+test_that("datasus_fetch returns an empty tibble when nothing is listed", {
+  empty <- local_src_files()[0, ]
+  local_mocked_bindings(
+    datasus_list_files = function(...) empty,
+    .package = "datasusr"
+  )
+  expect_message(
+    out <- datasus_fetch("SIM", "DO", year = 2022, uf = "PE", cache_dir = tmp_dir()),
+    "No files found"
+  )
+  expect_equal(dim(out), c(0L, 0L))
+})
+
+test_that("datasus_fetch reports the skipped preliminary copy and the result size", {
+  files <- local_src_files()
+  files$exists <- TRUE
+  local_mocked_bindings(
+    datasus_list_files = function(...) files,
+    read_datasus_dbc = function(file, ...) tibble::tibble(size = file.size(file)),
+    .package = "datasusr"
+  )
+  msgs <- testthat::capture_messages(
+    out <- datasus_fetch("SIM", "DO", year = 2022, uf = "PE", cache_dir = tmp_dir())
+  )
+  expect_equal(out$size, 10)
+  expect_true(any(grepl("Skipping 1 preliminary file", msgs)))
+  expect_true(any(grepl("Combined result: 1 rows x 1 columns", msgs)))
+})

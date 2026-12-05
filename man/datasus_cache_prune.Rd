@@ -29,3 +29,17 @@ A tibble with columns \code{path}, \code{removed}, and \code{reason}.
 Selectively removes cached files based on age and/or total size. Older and
 least-recently-accessed files are removed first.
 }
+\examples{
+# A throwaway cache with one recent and one old file.
+cache <- file.path(tempdir(), "datasusr-example-prune")
+dir.create(cache, showWarnings = FALSE)
+writeBin(raw(10), file.path(cache, "recent.dbc"))
+writeBin(raw(10), file.path(cache, "old.dbc"))
+Sys.setFileTime(file.path(cache, "old.dbc"), Sys.time() - 100 * 86400)
+
+# Drop files older than 90 days, then keep the cache under 5 bytes.
+datasus_cache_prune(cache, older_than_days = 90)
+datasus_cache_prune(cache, max_size_bytes = 5)
+
+unlink(cache, recursive = TRUE)
+}
