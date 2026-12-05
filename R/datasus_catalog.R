@@ -738,22 +738,22 @@ datasus_list_files <- function(
       return(dplyr::mutate(out, exists = NA))
     }
 
-    failed_dirs <- character()
-    dir_entries <- purrr::map(paths$path, \(p) {
+    # One listing per directory; NULL marks a directory that could not be listed.
+    listings <- purrr::map(paths$path, \(p) {
       tryCatch(
         datasus_ftp_ls(p, timeout = timeout, ftp_use_epsv = ftp_use_epsv, verbose = FALSE),
         error = function(e) {
-          failed_dirs <<- c(failed_dirs, p)
           cli::cli_warn(c(
             "Could not list FTP directory {.url {p}}.",
             "x" = conditionMessage(e),
             "i" = "Files in this directory are kept with {.code exists = NA}."
           ))
-          tibble::tibble(ftp_url = character(), entry = character())
+          NULL
         }
       )
-    }) |>
-      purrr::list_rbind()
+    })
+    failed_dirs <- paths$path[purrr::map_lgl(listings, is.null)]
+    dir_entries <- purrr::list_rbind(listings)
 
     # Match case-insensitively, but keep the FTP's actual spelling so the
     # download URL is correct.
