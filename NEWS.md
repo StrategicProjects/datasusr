@@ -24,7 +24,7 @@
 # datasusr 0.2.0
 
 The compiled reader is now the Rust crate
-[`datasus-core`](https://github.com/StrategicProjects/datasus-rs), the same code behind
+[`datasus-core`](https://strategicprojects.github.io/datasus-rs/), the same code behind
 the `datasus` command-line tool and the Python package `datasuspy`. The R
 interface is unchanged.
 
