@@ -25,3 +25,6 @@ inst/cache/
 
 # pkgdown site is built into the gh-pages branch
 docs/
+
+# Notas de trabalho locais
+CLAUDE.md
