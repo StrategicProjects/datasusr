@@ -25,7 +25,7 @@ test_that("happy path reads C/N/F/D/L fields with proper types", {
   p <- make_dbf(basic_fields, basic_records)
   x <- rd(p)
   expect_s3_class(x, "tbl_df")
-  expect_equal(names(x), c("name", "cnt", "val", "rate", "dt", "ok"))
+  expect_named(x, c("name", "cnt", "val", "rate", "dt", "ok"))
   expect_equal(nrow(x), 3L)
   expect_identical(x$name, c("ana", "bruno", ""))
   expect_identical(x$cnt, c(12L, -7L, NA))
@@ -49,7 +49,7 @@ test_that("parse_dates, col_types, clean_names and n_max work", {
   expect_equal(x$dt, as.Date(c("2024-01-15", "2023-12-31", NA)))
 
   x <- rd(p, clean_names = FALSE)
-  expect_equal(names(x), c("NAME", "CNT", "VAL", "RATE", "DT", "OK"))
+  expect_named(x, c("NAME", "CNT", "VAL", "RATE", "DT", "OK"))
 
   x <- rd(p, n_max = 2)
   expect_equal(nrow(x), 2L)
@@ -141,7 +141,7 @@ test_that("trim_ws = FALSE only affects character fields (item 6)", {
   expect_identical(x$c, " ab ")
   expect_identical(x$n, 12L)
   expect_identical(x$d, 1.5)
-  expect_identical(x$l, TRUE)
+  expect_true(x$l)
   expect_equal(x$dt, as.Date("2024-02-29"))
 
   x <- rd(p, trim_ws = TRUE)
@@ -239,7 +239,7 @@ test_that("arguments are validated before the file is read", {
   expect_error(rd(p, trim_ws = NA), "trim_ws")
   expect_error(rd(p, encoding = NA_character_), "encoding")
   expect_error(rd(p, guess_types = "yes"), "guess_types")
-  expect_error(rd(p, col_types = c("double")), "named character vector")
+  expect_error(rd(p, col_types = "double"), "named character vector")
   expect_error(rd(p, col_types = list(X = 1)), "named character vector")
   expect_error(rd(p, col_types = c(X = "factor")), "Invalid type")
   expect_error(rd(p, parse_dates = NA), "parse_dates")
