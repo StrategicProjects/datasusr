@@ -15,13 +15,21 @@ compressed with PKWare DCL. `datasusr` exists to make the path from "which
 file do I need" to "a tibble in memory" short and fast: a catalog of what is
 published, discovery on the FTP, cached downloads, and a reader.
 
+The package grew out of the production needs of Pernambuco's Strategic
+Monitoring Data Science Team
+([doi:10.59490/dgo.2025.925](https://doi.org/10.59490/dgo.2025.925)), which
+works with these files routinely, over many states and years: hundreds of
+files and tens of millions of records at a time. That is why the package
+concentrates on reading speed, on memory, and on reading only the columns
+and rows a study needs.
+
 The package was developed in four stages.
 
 **Before CRAN (versions 0.0.4 to 0.0.7, first half of 2026).** The public
 repository starts in April 2026 with the package already working: a reader
 written in C on top of `blast.c` (Mark Adler's decompressor for PKWare DCL,
 from zlib's `contrib/`), the catalog and the download functions. The ideas
-had been iterated in analysis scripts before the repository existed, which is
+had been iterated in the team's analysis scripts before the repository existed, which is
 why the public history opens with a few large commits rather than a long
 series of small ones. `NEWS.md` lists these versions.
 
