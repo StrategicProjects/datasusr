@@ -128,7 +128,7 @@ fresh R process; macOS arm64, R 4.6.0; datasusr 0.2.1, healthbR 0.4.0,
 microdatasus 3.0.0):
 
 | File | Rows × columns |  | datasusr | healthbR | microdatasus |
-|----|----|----|----|----|----|
+|:---|---:|:---|---:|---:|---:|
 | `RDPE2401.dbc` (SIH) | 50,175 × 113 | seconds | **0.27** | 0.38 | 0.51 |
 |  |  | peak memory, MB | 163 | 140 | 160 |
 | `PFPE2402.dbc` (CNES) | 207,921 × 40 | seconds | **0.68** | 1.11 | 1.21 |

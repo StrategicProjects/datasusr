@@ -57,7 +57,7 @@ reported by the operating system (macOS arm64, 16 GB, R 4.6.0, December
 2026).
 
 | File | Rows × columns |  | datasusr | healthbR | microdatasus |
-|----|----|----|----|----|----|
+|:---|---:|:---|---:|---:|---:|
 | `RDPE2401.dbc` (SIH, 3.7 MB) | 50,175 × 113 | seconds | 0.27 | 0.38 | 0.51 |
 |  |  | peak memory, MB | 163 | 140 | 160 |
 | `PFPE2402.dbc` (CNES, 10.5 MB) | 207,921 × 40 | seconds | 0.68 | 1.11 | 1.21 |
