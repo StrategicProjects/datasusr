@@ -156,7 +156,8 @@ the cache with `file://` URLs and mocked listings.
 
 `microdatasus` and `healthbR` also read DATASUS files. Both decompress to a
 temporary `.dbf` and read it with `foreign`; `microdatasus` adds labelling
-of the coded variables, `healthbR` adds other sources of health data.
+of the coded variables, `healthbR` adds dictionaries, typed columns and
+sources of health data outside the DATASUS FTP.
 `datasusr` does not label variables. Its scope is the catalog, the files and
 a reader that selects columns and rows while reading. The article
 "Comparison with other packages" gives measurements and shows how to label
