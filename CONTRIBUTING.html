@@ -82,7 +82,7 @@
 <li>
 <code>src/datasusr.c</code>: R glue. It allocates the R vectors and creates the R strings; it does not parse files.</li>
 <li>
-<code>src/rust/</code>: a small static library that calls the reader, the Rust crate <a href="https://github.com/StrategicProjects/datasus-rs" class="external-link"><code>datasus-core</code></a>, whose source is bundled in <code>src/rust/vendor.tar.xz</code> so that the package builds without network access.</li>
+<code>src/rust/</code>: a small static library that calls the reader, the Rust crate <a href="https://strategicprojects.github.io/datasus-rs/" class="external-link"><code>datasus-core</code></a>, whose source is bundled in <code>src/rust/vendor.tar.xz</code> so that the package builds without network access.</li>
 <li>
 <code>R/datasus_catalog.R</code>: catalog of sources and file types, FTP listing, downloads and cache.</li>
 </ul><p><strong>A change to how files are decoded belongs in <a href="https://github.com/StrategicProjects/datasus-rs" class="external-link"><code>datasus-rs</code></a></strong>, which is also used from Python and from the command line; this package then bundles the new version of the crate. <code>DESIGN.md</code> explains the split.</p>

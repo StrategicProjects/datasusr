@@ -45,7 +45,7 @@ derived from Mark Adler’s `blast`. What differs is what happens next.
   become integer or double as their values require, and `col_types` and
   `parse_dates` are applied in the same pass. The reader is the Rust
   crate
-  [`datasus-core`](https://github.com/StrategicProjects/datasus-rs),
+  [`datasus-core`](https://strategicprojects.github.io/datasus-rs/),
   shared with the `datasus` command-line tool and the Python package
   `datasuspy`.
 

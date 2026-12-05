@@ -34,7 +34,7 @@
 CRAN release: 2026-11-18
 
 The compiled reader is now the Rust crate
-[`datasus-core`](https://github.com/StrategicProjects/datasus-rs), the
+[`datasus-core`](https://strategicprojects.github.io/datasus-rs/), the
 same code behind the `datasus` command-line tool and the Python package
 `datasuspy`. The R interface is unchanged.
 

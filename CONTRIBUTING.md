@@ -61,7 +61,7 @@ explains how to propose changes and what we expect from contributions.
   strings; it does not parse files.
 - `src/rust/`: a small static library that calls the reader, the Rust
   crate
-  [`datasus-core`](https://github.com/StrategicProjects/datasus-rs),
+  [`datasus-core`](https://strategicprojects.github.io/datasus-rs/),
   whose source is bundled in `src/rust/vendor.tar.xz` so that the
   package builds without network access.
 - `R/datasus_catalog.R`: catalog of sources and file types, FTP listing,

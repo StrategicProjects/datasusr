@@ -8,7 +8,7 @@ It reads a `.dbc` file straight into a tibble, without writing a
 temporary `.dbf` to disk, and is the fastest of the R readers we
 measured (see [How it compares](#how-it-compares)). The reader is the
 Rust crate
-[`datasus-core`](https://github.com/StrategicProjects/datasus-rs), also
+[`datasus-core`](https://strategicprojects.github.io/datasus-rs/), also
 used by the `datasus` command-line tool and the Python package
 `datasuspy`, so the three return the same values.
 
