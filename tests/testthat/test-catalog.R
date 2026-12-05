@@ -559,6 +559,6 @@ test_that("datasus_fetch reports the skipped preliminary copy and the result siz
     out <- datasus_fetch("SIM", "DO", year = 2022, uf = "PE", cache_dir = tmp_dir())
   )
   expect_equal(out$size, 10)
-  expect_true(any(grepl("Skipping 1 preliminary file", msgs)))
-  expect_true(any(grepl("Combined result: 1 rows x 1 columns", msgs)))
+  expect_true(any(grepl("Skipping 1 preliminary file", msgs, fixed = TRUE)))
+  expect_true(any(grepl("Combined result: 1 rows x 1 columns", msgs, fixed = TRUE)))
 })

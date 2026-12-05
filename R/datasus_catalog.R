@@ -198,7 +198,7 @@
     # --- RESP / PO / PCE ---
     "RESP",     NA_character_,   "current",     "ftp://ftp.datasus.gov.br/dissemin/publicos/RESP/DADOS/",
     "PO",       NA_character_,   "current",     "ftp://ftp.datasus.gov.br/dissemin/publicos/painel_oncologia/Dados/",
-    "PCE",      NA_character_,   "current",     "ftp://ftp.datasus.gov.br/dissemin/publicos/PCE/DADOS/",
+    "PCE",      NA_character_,   "current",     "ftp://ftp.datasus.gov.br/dissemin/publicos/PCE/DADOS/"
   )
 }
 
@@ -355,10 +355,10 @@ datasus_ftp_ls <- function(path, timeout = 120, ftp_use_epsv = FALSE, verbose = 
 
   txt <- rawToChar(res$content)
   entries <- txt |>
-    stringr::str_split("\n", simplify = FALSE) |>
+    stringr::str_split(stringr::fixed("\n"), simplify = FALSE) |>
     unlist(use.names = FALSE) |>
     stringr::str_trim() |>
-    (\(x) x[x != ""])()
+    (\(x) x[nzchar(x)])()
 
   out <- tibble::tibble(ftp_url = url, entry = entries)
 
@@ -429,7 +429,7 @@ datasus_build_path <- function(source, file_type, year = NULL, month = NULL, inc
 
     paths <- if (all(use_historical)) {
       dplyr::filter(paths, period == "historical")
-    } else if (all(!use_historical)) {
+    } else if (!any(use_historical)) {
       dplyr::filter(paths, period == "current")
     } else {
       dplyr::filter(paths, period %in% c("historical", "current"))
@@ -828,7 +828,7 @@ datasus_list_files <- function(
 datasus_cache_dir <- function(cache_dir = NULL) {
   cache_dir %||%
     Sys.getenv("DATASUSR_CACHE_DIR", unset = "") |>
-    (\(x) if (nchar(x) == 0L) NULL else x)() %||%
+    (\(x) if (nzchar(x)) x else NULL)() %||%
     getOption("datasusr.cache_dir") %||%
     file.path(tempdir(), "datasusr-cache")
 }

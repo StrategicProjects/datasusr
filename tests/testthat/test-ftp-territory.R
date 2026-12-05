@@ -13,25 +13,25 @@ fresh_dir <- function() {
 # ---- datasus_ftp_ls ----------------------------------------------------------
 
 test_that("datasus_ftp_ls builds the URL and parses the listing", {
-  seen <- NULL
+  seen <- new.env()
   local_mocked_bindings(
     .datasus_ftp_fetch = function(url, handle) {
-      seen <<- url
+      seen$url <- url
       list(content = charToRaw("RDPE2401.dbc\r\n  RDPB2401.dbc \r\n\r\n"))
     },
     .package = "datasusr"
   )
 
   out <- datasus_ftp_ls("/SIHSUS/200801_/Dados/", verbose = FALSE)
-  expect_equal(seen, "ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/")
+  expect_equal(seen$url, "ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/")
   expect_equal(out$entry, c("RDPE2401.dbc", "RDPB2401.dbc"))
-  expect_equal(unique(out$ftp_url), seen)
+  expect_equal(unique(out$ftp_url), seen$url)
 
   expect_message(
     out <- datasus_ftp_ls("ftp://example.org/dir/", verbose = TRUE),
     "2 entries found"
   )
-  expect_equal(seen, "ftp://example.org/dir/")
+  expect_equal(seen$url, "ftp://example.org/dir/")
 })
 
 test_that("datasus_ftp_ls validates path and reports connection failures", {
