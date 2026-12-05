@@ -21,3 +21,4 @@
 ^src/Makevars$
 ^src/Makevars\.win$
 ^\.git$
+^benchmarks$

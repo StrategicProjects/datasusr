@@ -2,7 +2,9 @@
 # datasusr <img src="man/figures/logo.svg" align="right" height="139" />
 
 <!-- badges: start -->
+[![CRAN status](https://www.r-pkg.org/badges/version/datasusr)](https://CRAN.R-project.org/package=datasusr)
 [![R-CMD-check](https://github.com/StrategicProjects/datasusr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/StrategicProjects/datasusr/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/StrategicProjects/datasusr/graph/badge.svg)](https://app.codecov.io/gh/StrategicProjects/datasusr)
 <!-- badges: end -->
 
 
@@ -10,16 +12,12 @@
 complete workflow for discovering, downloading, caching, and reading Brazilian
 public health data from the DATASUS FTP.
 
-> **Looking for a broader toolkit?** If your workflow goes beyond the DATASUS
-> FTP — e.g. you also need IBGE surveys (VIGITEL, PNS, PNAD-C, POF, Censo),
-> SISAB primary-care indicators, ANS, ANVISA, or out-of-the-box variable
-> dictionaries and value labels —
-> [`healthbR`](https://github.com/SidneyBissoli/healthbR) is the more complete
-> and currently more active package, and is the recommended first choice in
-> many cases. `datasusr` focuses on being a small, fast, dependency-light
-> reader for raw DBC files plus a catalog and FTP layer. See the
-> [Comparison article](https://strategicprojects.github.io/datasusr/articles/comparison.html)
-> for the full breakdown.
+It reads a `.dbc` file straight into a tibble, without writing a temporary
+`.dbf` to disk, and is the fastest of the R readers we measured (see
+[How it compares](#how-it-compares)). The reader is the Rust crate
+[`datasus-core`](https://github.com/StrategicProjects/datasus-rs), also used
+by the `datasus` command-line tool and the Python package `datasuspy`, so the
+three return the same values.
 
 <table class="important-banner"><tr><td>
 &#x2755;&#xFE0F; <strong class="important-title">Disclaimer</strong><br>
@@ -47,7 +45,10 @@ original data layouts and field descriptions, use
 ## Installation
 
 ```r
-# Install from GitHub
+# Released version, from CRAN
+install.packages("datasusr")
+
+# Development version, from GitHub (needs Rust: https://rust-lang.org/tools/install/)
 # install.packages("remotes")
 remotes::install_github("StrategicProjects/datasusr")
 ```
@@ -143,6 +144,54 @@ variable, the `datasusr.cache_dir` R option, or the `cache_dir` argument.
 | `datasus_docs_url()` | Find FTP paths for documentation and data dictionaries |
 | `datasus_ftp_ls()` | Raw FTP directory listing |
 | `datasus_cache_*()` | Cache management helpers |
+
+## How it compares
+
+Two other CRAN packages read DATASUS files:
+[`healthbR`](https://github.com/SidneyBissoli/healthbR) and
+[`microdatasus`](https://github.com/rfsaldanha/microdatasus). Both decompress
+the `.dbc` to a temporary `.dbf` and parse it with `foreign::read.dbf()`.
+`datasusr` decompresses and parses in one pass over a stream, in compiled
+code.
+
+Reading a whole file, every column (median of three runs, each in a fresh R
+process; macOS arm64, R 4.6.0; datasusr 0.2.1, healthbR 0.4.0,
+microdatasus 3.0.0):
+
+| File | Rows × columns | | datasusr | healthbR | microdatasus |
+|---|---|---|---|---|---|
+| `RDPE2401.dbc` (SIH) | 50,175 × 113 | seconds | **0.34** | 0.40 | 0.53 |
+| | | peak memory, MB | 164 | 140 | 161 |
+| `DOSP2022.dbc` (SIM) | 354,056 × 87 | seconds | **2.05** | 2.55 | 2.80 |
+| | | peak memory, MB | 460 | 391 | 394 |
+| `PAPE2401.dbc` (SIA) | 1,281,691 × 60 | seconds | **3.42** | 6.57 | 6.61 |
+| | | peak memory, MB | 762 | 773 | 827 |
+
+`datasusr` is 1.2 to 1.9 times faster, with peak memory within 20% of the
+others. Reading three of the 60 columns of the largest file with `select`
+takes 1.4 s and peaks at 159 MB, because columns that are not selected are
+never built. The script is in
+[`benchmarks/readers.R`](https://github.com/StrategicProjects/datasusr/blob/main/benchmarks/readers.R).
+
+What each package offers beyond reading:
+
+- **datasusr**: a catalog of 17 DATASUS sources and 88 file types, including
+  ones the others do not cover (CIH, CIHA, PCE, RESP, SISPRENATAL,
+  e-SUS Notifica, the Oncology Panel); listing checked against the FTP; a
+  cache with pruning by age and size; column selection, column types, date
+  parsing and a row limit applied while the file is read; preliminary files
+  that give way to the final ones.
+- **healthbR**: value labels and variable dictionaries for seven DATASUS
+  systems, plus sources outside the DATASUS FTP (VIGITEL, PNS, PNAD Contínua,
+  POF, Census, SISAB, ANS, ANVISA).
+- **microdatasus**: the `process_*()` functions, which label and recode SIM,
+  SINASC, SIH, SIA, CNES and seven SINAN diseases.
+
+`datasusr` returns the fields as DATASUS publishes them and does not label
+values. If you need labels, read with `datasusr` and label with one of the
+others, or use them directly. The
+[comparison article](https://strategicprojects.github.io/datasusr/articles/comparison.html)
+has the details.
 
 ## Progress messages
 

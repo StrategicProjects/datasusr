@@ -91,7 +91,13 @@ bench::mark(
 
 ## Memory
 
-`datasusr` allocates R vectors directly from C without materialising
-intermediate files on disk. For very large datasets (tens of millions of
-rows), consider processing files in batches rather than binding everything
-into a single data frame.
+`datasusr` never holds the uncompressed file in memory, and writes no
+temporary file. The record area of a `.dbc` is decompressed in a stream,
+twice: once to count the rows and decide the column types, and once to fill
+the R vectors, a batch of rows at a time. Peak memory is therefore close to
+the size of the tibble you get back, plus the compressed file.
+
+To use less memory, read fewer columns (`select`) or fewer rows (`n_max`):
+columns that are not selected are never built. For very large datasets (tens
+of millions of rows), process the files one at a time instead of binding
+everything into a single data frame.

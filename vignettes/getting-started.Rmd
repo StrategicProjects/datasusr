@@ -154,5 +154,5 @@ See the other vignettes for more detail:
 
 - **Cache and downloads** — how caching works and how to manage it
 - **Performance notes** — tips for reading large files quickly
-- **Comparison with read.dbc and microdatasus** — how `datasusr` relates to
+- **Comparison with healthbR and microdatasus** — how `datasusr` relates to
   other R packages for DATASUS data

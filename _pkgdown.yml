@@ -13,10 +13,9 @@ template:
 home:
   title: "datasusr - Fast Access to Brazilian Public Health Data from DATASUS"
   description: >
-    A focused, dependency-light reader for DATASUS DBC files plus a catalog
-    and FTP layer. For broader Brazilian public-health workflows (IBGE
-    surveys, SISAB, ANS, ANVISA, variable dictionaries) consider healthbR
-    first — see "Comparison with healthbR and microdatasus".
+    A fast reader for DATASUS DBC files plus a catalog of the DATASUS FTP,
+    downloads and a cache. See "Comparison with healthbR and microdatasus"
+    for how it relates to the other R packages for DATASUS data.
 
 navbar:
   structure:
