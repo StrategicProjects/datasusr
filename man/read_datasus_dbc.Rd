@@ -40,8 +40,11 @@ trimmed before parsing, regardless of this setting.}
 encoding). Matching is case-insensitive; any other value is an error.}
 
 \item{guess_types}{Logical. Inspect numeric fields to distinguish
-integer-like columns from double columns (default \code{TRUE}). Disable for
-faster reads when precise types are not needed.}
+integer-like columns from double columns (default \code{TRUE}). With \code{FALSE}
+the type comes from the field definition alone: a numeric field without
+decimals is an integer column, and a value that does not fit an integer
+becomes \code{NA}. Inference costs almost nothing, so keep the default unless
+you need types that do not depend on the values.}
 
 \item{col_types}{Optional named character vector of explicit column types.
 Supported values: \code{"character"}, \code{"integer"}, \code{"double"}, \code{"logical"},

@@ -21,8 +21,11 @@
 #'   `"ISO-8859-1"` are accepted), `"UTF-8"` or `"unknown"` (native
 #'   encoding). Matching is case-insensitive; any other value is an error.
 #' @param guess_types Logical. Inspect numeric fields to distinguish
-#'   integer-like columns from double columns (default `TRUE`). Disable for
-#'   faster reads when precise types are not needed.
+#'   integer-like columns from double columns (default `TRUE`). With `FALSE`
+#'   the type comes from the field definition alone: a numeric field without
+#'   decimals is an integer column, and a value that does not fit an integer
+#'   becomes `NA`. Inference costs almost nothing, so keep the default unless
+#'   you need types that do not depend on the values.
 #' @param col_types Optional named character vector of explicit column types.
 #'   Supported values: `"character"`, `"integer"`, `"double"`, `"logical"`,
 #'   `"date"`. Names are matched case-insensitively against the original
