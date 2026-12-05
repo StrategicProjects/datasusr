@@ -45,6 +45,18 @@ The reader stopped holding the uncompressed file in memory and now reads a
 function gained an example, and the comparison with the other R packages
 that read these files was redone with measurements.
 
+As disclosed in the submission, development since version 0.1.1 (the audit
+of the C reader and of the catalog code, the port of the reader to Rust,
+the streaming and single-pass reading, the expansion of the test suite, the
+documentation and the comparison with other packages) was assisted by LLM
+coding tools (Claude Code, Anthropic; and, in the 0.1.1 audit, Codex CLI,
+OpenAI), with all generated content reviewed, executed and validated by the
+authors: code was verified with the package's test suite and `R CMD check`,
+the Rust reader was compared value by value with the C reader it replaced,
+and every figure in the documentation comes from a measurement that was
+run. The scope of the package, its R interface and the catalog are human
+decisions that predate that assistance.
+
 ## Architecture overview
 
 ```
