@@ -27,3 +27,31 @@ datasus_cache_clear(cache_dir = NULL, files = NULL, verbose = TRUE)
 ## Value
 
 A tibble with columns `path` and `removed`.
+
+## Examples
+
+``` r
+# A throwaway cache with two files.
+cache <- file.path(tempdir(), "datasusr-example-clear")
+dir.create(cache, showWarnings = FALSE)
+writeBin(raw(10), file.path(cache, "a.dbc"))
+writeBin(raw(10), file.path(cache, "b.dbc"))
+
+# Remove one file, then everything that is left.
+datasus_cache_clear(cache, files = file.path(cache, "a.dbc"))
+#> ℹ Removing 1 cached file.
+#> ✔ Removed 1 cached file.
+#> # A tibble: 1 × 2
+#>   path                                                                   removed
+#>   <chr>                                                                  <lgl>  
+#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/RtmpEtpsKk/d… TRUE   
+datasus_cache_clear(cache)
+#> ℹ Removing 1 cached file.
+#> ✔ Removed 1 cached file.
+#> # A tibble: 1 × 2
+#>   path                                                                   removed
+#>   <chr>                                                                  <lgl>  
+#> 1 /private/var/folders/j9/7g_srh2x0d71c5q0pbj5mxh40000gn/T/RtmpEtpsKk/d… TRUE   
+
+unlink(cache, recursive = TRUE)
+```

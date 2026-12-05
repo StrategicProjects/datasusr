@@ -11,7 +11,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">datasusr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,36 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.1.1" id="datasusr-011">datasusr 0.1.1<a class="anchor" aria-label="anchor" href="#datasusr-011"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.2.1" id="datasusr-021">datasusr 0.2.1<a class="anchor" aria-label="anchor" href="#datasusr-021"></a></h2>
+<ul><li>
+<strong>Less memory, and faster.</strong> The uncompressed file is no longer held in memory while it is read: the bundled crate <code>datasus-core</code> 0.3.0 decompresses the record area in a stream, once, and fills the R vectors as it goes. Reading the 1.3 million rows of <code>PAPE2401.dbc</code> peaks at 757 MB instead of 1241 MB and takes 2.7 s instead of 2.9 s; three of its 60 columns, 159 MB instead of 643 MB and 0.8 s instead of 0.9 s. The values returned are the same.</li>
+<li>Warnings about the file (a header that declares more records than the file holds) are now raised after the read, not before it.</li>
+<li>The README and the article “Comparison with healthbR and microdatasus” were rewritten with measured times and peak memory against healthbR 0.4.0 and microdatasus 3.0.0; the script is in <code>benchmarks/readers.R</code>.</li>
+<li>
+<code><a href="../reference/datasus_ftp_ls.html">datasus_ftp_ls()</a></code> no longer prints two spaces before “entries” in its closing message.</li>
+<li>
+<code><a href="../reference/datasus_cache_clear.html">datasus_cache_clear()</a></code> and <code><a href="../reference/datasus_cache_prune.html">datasus_cache_prune()</a></code> now have examples.</li>
+<li>The internal catalog tables no longer have help pages.</li>
+<li>Tests: <code><a href="../reference/datasus_ftp_ls.html">datasus_ftp_ls()</a></code>, <code><a href="../reference/datasus_get_territory.html">datasus_get_territory()</a></code>, the cache helpers, the verbose output and the argument checks of <code><a href="../reference/read_datasus_dbc.html">read_datasus_dbc()</a></code> are now tested, all offline. Test coverage went from 74% to 97%, and is measured on every push by a new GitHub Actions workflow.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="datasusr-020">datasusr 0.2.0<a class="anchor" aria-label="anchor" href="#datasusr-020"></a></h2><p class="text-muted">CRAN release: 2026-11-18</p>
+<p>The compiled reader is now the Rust crate <a href="https://github.com/StrategicProjects/datasus-rs" class="external-link"><code>datasus-core</code></a>, the same code behind the <code>datasus</code> command-line tool and the Python package <code>datasuspy</code>. The R interface is unchanged.</p>
+<div class="section level3">
+<h3 id="installation-from-source-0-2-0">Installation from source<a class="anchor" aria-label="anchor" href="#installation-from-source-0-2-0"></a></h3>
+<ul><li>Building the package from source now needs <code>cargo</code> and <code>rustc</code> (&gt;= 1.81); see <a href="https://rust-lang.org/tools/install/" class="external-link uri">https://rust-lang.org/tools/install/</a>. CRAN binaries for Windows and macOS need nothing extra. The crate sources are bundled, so nothing is downloaded during installation.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="reader-0-2-0">Reader<a class="anchor" aria-label="anchor" href="#reader-0-2-0"></a></h3>
+<ul><li>
+<strong>Faster.</strong> Reading a whole file takes 1.5 to 1.9 times less time than in 0.1.1 on real DATASUS files (for example, 5 million rows by 60 columns went from 17.0 s to 8.7 s on an Apple M-series laptop). Character columns are built from the distinct values of each batch of rows, which is where files with many repeated codes gain the most. Peak memory is unchanged.</li>
+<li>
+<strong><code>trim_ws</code> no longer depends on the platform.</strong> Only the six ASCII whitespace characters are trimmed. The previous reader used the C function <code>isspace()</code>, which on macOS in a UTF-8 locale also removed the byte <code>0xA0</code> (a non-breaking space in Latin-1), while on Linux it did not. Values ending in a non-breaking space now keep it everywhere.</li>
+<li>Decompression stops with an error if a file would expand beyond 4 GiB, as a guard against corrupt or crafted input.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.1" id="datasusr-011">datasusr 0.1.1<a class="anchor" aria-label="anchor" href="#datasusr-011"></a></h2><p class="text-muted">CRAN release: 2026-09-25</p>
 <p>Robustness release following a code audit of the compiled reader and of the download layer. No new dependencies.</p>
 <div class="section level3">
 <h3 id="behaviour-changes-0-1-1">Behaviour changes<a class="anchor" aria-label="anchor" href="#behaviour-changes-0-1-1"></a></h3>
@@ -199,7 +228,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Andre Leite, Marcos Wasiliew, Hugo Vasconcelos, Carlos Amorim, Diogo Bezerra.</p>
+  <p>Developed by André Leite, Marcos Wasiliew, Hugo Vasconcelos, Carlos Amorim, Diogo Bezerra, Júlia Nascimento Barreto, Hortênsia Nunes Braz de Oliveira.</p>
 </div>
 
 <div class="pkgdown-footer-right">

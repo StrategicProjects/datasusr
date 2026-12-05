@@ -1,3 +1,4 @@
 # License
 
-YEAR: 2026 COPYRIGHT HOLDER: Andre Leite
+YEAR: 2026\
+COPYRIGHT HOLDER: André Leite\

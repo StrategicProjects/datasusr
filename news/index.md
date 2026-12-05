@@ -1,6 +1,69 @@
 # Changelog
 
+## datasusr 0.2.1
+
+- **Less memory, and faster.** The uncompressed file is no longer held
+  in memory while it is read: the bundled crate `datasus-core` 0.3.0
+  decompresses the record area in a stream, once, and fills the R
+  vectors as it goes. Reading the 1.3 million rows of `PAPE2401.dbc`
+  peaks at 757 MB instead of 1241 MB and takes 2.7 s instead of 2.9 s;
+  three of its 60 columns, 159 MB instead of 643 MB and 0.8 s instead of
+  0.9 s. The values returned are the same.
+- Warnings about the file (a header that declares more records than the
+  file holds) are now raised after the read, not before it.
+- The README and the article “Comparison with healthbR and microdatasus”
+  were rewritten with measured times and peak memory against healthbR
+  0.4.0 and microdatasus 3.0.0; the script is in `benchmarks/readers.R`.
+- [`datasus_ftp_ls()`](https://strategicprojects.github.io/datasusr/reference/datasus_ftp_ls.md)
+  no longer prints two spaces before “entries” in its closing message.
+- [`datasus_cache_clear()`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_clear.md)
+  and
+  [`datasus_cache_prune()`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_prune.md)
+  now have examples.
+- The internal catalog tables no longer have help pages.
+- Tests:
+  [`datasus_ftp_ls()`](https://strategicprojects.github.io/datasusr/reference/datasus_ftp_ls.md),
+  [`datasus_get_territory()`](https://strategicprojects.github.io/datasusr/reference/datasus_get_territory.md),
+  the cache helpers, the verbose output and the argument checks of
+  [`read_datasus_dbc()`](https://strategicprojects.github.io/datasusr/reference/read_datasus_dbc.md)
+  are now tested, all offline. Test coverage went from 74% to 97%, and
+  is measured on every push by a new GitHub Actions workflow.
+
+## datasusr 0.2.0
+
+CRAN release: 2026-11-18
+
+The compiled reader is now the Rust crate
+[`datasus-core`](https://github.com/StrategicProjects/datasus-rs), the
+same code behind the `datasus` command-line tool and the Python package
+`datasuspy`. The R interface is unchanged.
+
+### Installation from source
+
+- Building the package from source now needs `cargo` and `rustc` (\>=
+  1.81); see <https://rust-lang.org/tools/install/>. CRAN binaries for
+  Windows and macOS need nothing extra. The crate sources are bundled,
+  so nothing is downloaded during installation.
+
+### Reader
+
+- **Faster.** Reading a whole file takes 1.5 to 1.9 times less time than
+  in 0.1.1 on real DATASUS files (for example, 5 million rows by 60
+  columns went from 17.0 s to 8.7 s on an Apple M-series laptop).
+  Character columns are built from the distinct values of each batch of
+  rows, which is where files with many repeated codes gain the most.
+  Peak memory is unchanged.
+- **`trim_ws` no longer depends on the platform.** Only the six ASCII
+  whitespace characters are trimmed. The previous reader used the C
+  function `isspace()`, which on macOS in a UTF-8 locale also removed
+  the byte `0xA0` (a non-breaking space in Latin-1), while on Linux it
+  did not. Values ending in a non-breaking space now keep it everywhere.
+- Decompression stops with an error if a file would expand beyond 4 GiB,
+  as a guard against corrupt or crafted input.
+
 ## datasusr 0.1.1
+
+CRAN release: 2026-09-25
 
 Robustness release following a code audit of the compiled reader and of
 the download layer. No new dependencies.

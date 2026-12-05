@@ -1,8 +1,9 @@
 # Read DATASUS DBC files
 
-Reads a DATASUS `.dbc` file directly into R using native C code for
-PKWare DCL decompression and DBF parsing. The function always returns a
-tibble and is designed to work well with the tidyverse.
+Reads a DATASUS `.dbc` file directly into R using compiled code (the
+Rust crate 'datasus-core') for PKWare DCL decompression and DBF parsing.
+The function always returns a tibble and is designed to work well with
+the tidyverse.
 
 ## Usage
 
@@ -43,7 +44,7 @@ read_datasus_dbc(
 
 - trim_ws:
 
-  Logical. Trim leading/trailing whitespace from character fields
+  Logical. Trim leading/trailing ASCII whitespace from character fields
   (default `TRUE`). Numeric, date and logical fields are always trimmed
   before parsing, regardless of this setting.
 

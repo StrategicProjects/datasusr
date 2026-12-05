@@ -12,7 +12,16 @@ with `use_cache = TRUE` (the default), files are stored in a structured
 subdirectory tree under the cache folder. On subsequent calls for the
 same files, the cached versions are reused without any network access.
 
-[`library`](https://rdrr.io/r/base/library.html)`(`[`datasusr`](https://strategicprojects.github.io/datasusr/)`)`` `` ``downloads`` ``<-`` `[`datasus_fetch`](https://strategicprojects.github.io/datasusr/reference/datasus_fetch.md)`(`` `` source ``=`` ``"SIHSUS"``,`` `` file_type ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"RD"``, ``"SP"``)``,`` `` year ``=`` ``2024``,`` `` month ``=`` ``1``,`` `` uf ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PE"``, ``"PB"``)`` ``)`
+\
+[`library`](https://rdrr.io/r/base/library.html)`(`[`datasusr`](https://strategicprojects.github.io/datasusr/)`)`\
+\
+`downloads`` ``<-`` `[`datasus_fetch`](https://strategicprojects.github.io/datasusr/reference/datasus_fetch.md)`(`\
+`  source    ``=`` ``"SIHSUS"``,`\
+`  file_type ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"RD"``, ``"SP"``)``,`\
+`  year      ``=`` ``2024``,`\
+`  month     ``=`` ``1``,`\
+`  uf        ``=`` `[`c`](https://rdrr.io/r/base/c.html)`(``"PE"``, ``"PB"``)`\
+`)`
 
 ### Cache layout
 
@@ -65,11 +74,17 @@ To set it globally, add a line to your `.Renviron`:
 
 Or in R:
 
-[`options`](https://rdrr.io/r/base/options.html)`(``datasusr.cache_dir ``=`` ``"/path/to/my/cache"``)`
+\
+[`options`](https://rdrr.io/r/base/options.html)`(``datasusr.cache_dir ``=`` ``"/path/to/my/cache"``)`
 
 ## Inspecting the cache
 
-`# Quick summary`` `[`datasus_cache_info`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_info.md)`(``verbose ``=`` ``TRUE``)`` `` ``# Detailed listing of all cached files`` `[`datasus_cache_list`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_list.md)`(``)`
+\
+`# Quick summary`\
+[`datasus_cache_info`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_info.md)`(``verbose ``=`` ``TRUE``)`\
+\
+`# Detailed listing of all cached files`\
+[`datasus_cache_list`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_list.md)`(``)`
 
 ## Forcing a re-download
 
@@ -79,7 +94,10 @@ Pass `refresh = TRUE` to
 [`datasus_fetch()`](https://strategicprojects.github.io/datasusr/reference/datasus_fetch.md))
 to re-download files even when they exist in the cache:
 
-[`datasus_download`](https://strategicprojects.github.io/datasusr/reference/datasus_download.md)`(``files``, refresh ``=`` ``TRUE``)`` `` `[`datasus_fetch`](https://strategicprojects.github.io/datasusr/reference/datasus_fetch.md)`(``"SIM"``, ``"DO"``, year ``=`` ``2022``, uf ``=`` ``"PE"``, refresh ``=`` ``TRUE``)`
+\
+[`datasus_download`](https://strategicprojects.github.io/datasusr/reference/datasus_download.md)`(``files``, refresh ``=`` ``TRUE``)`\
+\
+[`datasus_fetch`](https://strategicprojects.github.io/datasusr/reference/datasus_fetch.md)`(``"SIM"``, ``"DO"``, year ``=`` ``2022``, uf ``=`` ``"PE"``, refresh ``=`` ``TRUE``)`
 
 ## Timeouts
 
@@ -96,7 +114,15 @@ to also impose a hard cap per file.
 
 Over time the cache can grow large. Two functions help manage its size:
 
-`# Remove files older than 90 days`` `[`datasus_cache_prune`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_prune.md)`(``older_than_days ``=`` ``90``)`` `` ``# Keep the total cache under 5 GB`` `[`datasus_cache_prune`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_prune.md)`(``max_size_bytes ``=`` ``5`` ``*`` ``1024``^``3``)`` `` ``# Remove everything`` `[`datasus_cache_clear`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_clear.md)`(``)`
+\
+`# Remove files older than 90 days`\
+[`datasus_cache_prune`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_prune.md)`(``older_than_days ``=`` ``90``)`\
+\
+`# Keep the total cache under 5 GB`\
+[`datasus_cache_prune`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_prune.md)`(``max_size_bytes ``=`` ``5`` ``*`` ``1024``^``3``)`\
+\
+`# Remove everything`\
+[`datasus_cache_clear`](https://strategicprojects.github.io/datasusr/reference/datasus_cache_clear.md)`(``)`
 
 When pruning by size, the least-recently-accessed files are removed
 first.

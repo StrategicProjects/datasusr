@@ -39,7 +39,7 @@ tryCatch(
   datasus_ftp_ls("SIHSUS/200801_/Dados/", verbose = FALSE),
   error = function(e) message("FTP unavailable: ", conditionMessage(e))
 )
-#> # A tibble: 22,915 × 2
+#> # A tibble: 23,137 × 2
 #>    ftp_url                                                          entry       
 #>    <chr>                                                            <chr>       
 #>  1 ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/ CHBR1901.dbc
@@ -52,6 +52,6 @@ tryCatch(
 #>  8 ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/ CHBR1908.dbc
 #>  9 ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/ CHBR1909.dbc
 #> 10 ftp://ftp.datasus.gov.br/dissemin/publicos/SIHSUS/200801_/Dados/ CHBR1910.dbc
-#> # ℹ 22,905 more rows
+#> # ℹ 23,127 more rows
 # }
 ```

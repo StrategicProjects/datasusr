@@ -17,9 +17,9 @@
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
 <meta property="og:title" content="datasusr - Fast Access to Brazilian Public Health Data from DATASUS">
-<meta name="description" content='A focused, dependency-light reader for DATASUS DBC files plus a catalog and FTP layer. For broader Brazilian public-health workflows (IBGE surveys, SISAB, ANS, ANVISA, variable dictionaries) consider healthbR first — see "Comparison with healthbR and microdatasus".
+<meta name="description" content='A fast reader for DATASUS DBC files plus a catalog of the DATASUS FTP, downloads and a cache. See "Comparison with healthbR and microdatasus" for how it relates to the other R packages for DATASUS data.
 '>
-<meta property="og:description" content='A focused, dependency-light reader for DATASUS DBC files plus a catalog and FTP layer. For broader Brazilian public-health workflows (IBGE surveys, SISAB, ANS, ANVISA, variable dictionaries) consider healthbR first — see "Comparison with healthbR and microdatasus".
+<meta property="og:description" content='A fast reader for DATASUS DBC files plus a catalog of the DATASUS FTP, downloads and a cache. See "Comparison with healthbR and microdatasus" for how it relates to the other R packages for DATASUS data.
 '>
 <meta property="og:image" content="https://strategicprojects.github.io/datasusr/logo.svg">
 </head>
@@ -35,7 +35,7 @@
 
     <a class="navbar-brand me-2" href="index.html">datasusr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,9 +78,7 @@
 <!-- badges: start -->
 
 <p><strong>datasusr</strong> provides fast, in-memory reading of DATASUS <code>.dbc</code> files and a complete workflow for discovering, downloading, caching, and reading Brazilian public health data from the DATASUS FTP.</p>
-<blockquote>
-<p><strong>Looking for a broader toolkit?</strong> If your workflow goes beyond the DATASUS FTP — e.g. you also need IBGE surveys (VIGITEL, PNS, PNAD-C, POF, Censo), SISAB primary-care indicators, ANS, ANVISA, or out-of-the-box variable dictionaries and value labels — <a href="https://github.com/SidneyBissoli/healthbR" class="external-link"><code>healthbR</code></a> is the more complete and currently more active package, and is the recommended first choice in many cases. <code>datasusr</code> focuses on being a small, fast, dependency-light reader for raw DBC files plus a catalog and FTP layer. See the <a href="https://strategicprojects.github.io/datasusr/articles/comparison.html">Comparison article</a> for the full breakdown.</p>
-</blockquote>
+<p>It reads a <code>.dbc</code> file straight into a tibble, without writing a temporary <code>.dbf</code> to disk, and is the fastest of the R readers we measured (see <a href="#how-it-compares">How it compares</a>). The reader is the Rust crate <a href="https://github.com/StrategicProjects/datasus-rs" class="external-link"><code>datasus-core</code></a>, also used by the <code>datasus</code> command-line tool and the Python package <code>datasuspy</code>, so the three return the same values.</p>
 <table class="table important-banner"><tr>
 <td>
 ❕️ <strong class="important-title">Disclaimer</strong><br> This package is an independent, community-maintained tool that accesses publicly available data files from the DATASUS FTP server (<code><a href="ftp://ftp.datasus.gov.br" class="uri">ftp://ftp.datasus.gov.br</a></code>). It is <strong>not affiliated with</strong> the Brazilian Ministry of Health, DATASUS, or any government entity. To maintain consistency with R package development standards, all functions use English names (e.g. <code><a href="reference/datasus_fetch.html">datasus_fetch()</a></code>, <code><a href="reference/datasus_sources.html">datasus_sources()</a></code>). However, because the source data is produced by Brazilian government systems, <strong>parameter values</strong> use official DATASUS codes in Portuguese (e.g. <code>source = “SIHSUS”</code>, <code>uf = “PE”</code>), and <strong>column names</strong> in the returned tibbles reflect the original DBC/DBF field names (e.g. <code>uf_zi</code>, <code>ano_cmpt</code>, <code>munic_res</code>, <code>val_tot</code>). For reference on the original data layouts and field descriptions, use <code><a href="reference/datasus_docs_url.html">datasus_docs_url()</a></code> or see the <a href="https://datasus.saude.gov.br" class="external-link">official DATASUS documentation</a>.
@@ -90,7 +88,10 @@
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Install from GitHub</span></span>
+<code class="sourceCode R"><span><span class="co"># Released version, from CRAN</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"datasusr"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Development version, from GitHub (needs Rust: https://rust-lang.org/tools/install/)</span></span>
 <span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"StrategicProjects/datasusr"</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -223,6 +224,128 @@
 </table>
 </div>
 <div class="section level2">
+<h2 id="how-it-compares">How it compares<a class="anchor" aria-label="anchor" href="#how-it-compares"></a>
+</h2>
+<p>Two other CRAN packages read DATASUS files: <a href="https://github.com/SidneyBissoli/healthbR" class="external-link"><code>healthbR</code></a> and <a href="https://github.com/rfsaldanha/microdatasus" class="external-link"><code>microdatasus</code></a>. Both decompress the <code>.dbc</code> to a temporary <code>.dbf</code> and parse it with <code><a href="https://rdrr.io/pkg/foreign/man/read.dbf.html" class="external-link">foreign::read.dbf()</a></code>. <code>datasusr</code> decompresses and parses in one pass over a stream, in compiled code.</p>
+<p>Reading a whole file, every column (median of three runs, each in a fresh R process; macOS arm64, R 4.6.0; datasusr 0.2.1, healthbR 0.4.0, microdatasus 3.0.0):</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+<col width="16%">
+</colgroup>
+<thead><tr>
+<th>File</th>
+<th>Rows × columns</th>
+<th></th>
+<th>datasusr</th>
+<th>healthbR</th>
+<th>microdatasus</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>
+<code>RDPE2401.dbc</code> (SIH)</td>
+<td>50,175 × 113</td>
+<td>seconds</td>
+<td><strong>0.27</strong></td>
+<td>0.38</td>
+<td>0.51</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>peak memory, MB</td>
+<td>163</td>
+<td>140</td>
+<td>160</td>
+</tr>
+<tr>
+<td>
+<code>PFPE2402.dbc</code> (CNES)</td>
+<td>207,921 × 40</td>
+<td>seconds</td>
+<td><strong>0.68</strong></td>
+<td>1.11</td>
+<td>1.21</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>peak memory, MB</td>
+<td>247</td>
+<td>207</td>
+<td>222</td>
+</tr>
+<tr>
+<td>
+<code>DOSP2022.dbc</code> (SIM)</td>
+<td>354,056 × 87</td>
+<td>seconds</td>
+<td><strong>1.70</strong></td>
+<td>2.50</td>
+<td>2.88</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>peak memory, MB</td>
+<td>451</td>
+<td>390</td>
+<td>394</td>
+</tr>
+<tr>
+<td>
+<code>SPPE2601.dbc</code> (SIH)</td>
+<td>792,024 × 37</td>
+<td>seconds</td>
+<td><strong>1.05</strong></td>
+<td>2.45</td>
+<td>2.56</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>peak memory, MB</td>
+<td>351</td>
+<td>366</td>
+<td>372</td>
+</tr>
+<tr>
+<td>
+<code>PAPE2401.dbc</code> (SIA)</td>
+<td>1,281,691 × 60</td>
+<td>seconds</td>
+<td><strong>2.86</strong></td>
+<td>6.61</td>
+<td>6.79</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>peak memory, MB</td>
+<td>757</td>
+<td>774</td>
+<td>827</td>
+</tr>
+</tbody>
+</table>
+<p><code>datasusr</code> is 1.4 to 2.3 times faster than <code>healthbR</code> and 1.7 to 2.4 times faster than <code>microdatasus</code>; the gap grows with the file. Its peak memory is up to 19% above <code>healthbR</code>’s on the three smaller files and slightly below on the two larger. Reading three of the 60 columns of the largest file with <code>select</code> takes 0.8 s and peaks at 159 MB, because columns that are not selected are never built. The script is in <a href="https://github.com/StrategicProjects/datasusr/blob/main/benchmarks/readers.R" class="external-link"><code>benchmarks/readers.R</code></a>.</p>
+<p>What each package offers beyond reading:</p>
+<ul>
+<li>
+<strong>datasusr</strong>: a catalog of 17 DATASUS sources and 88 file types, including ones the others do not cover (CIH, CIHA, PCE, RESP, SISPRENATAL, e-SUS Notifica, the Oncology Panel); listing checked against the FTP; a cache with pruning by age and size; column selection, column types, date parsing and a row limit applied while the file is read; preliminary files that give way to the final ones.</li>
+<li>
+<strong>healthbR</strong>: value labels and variable dictionaries for seven DATASUS systems, plus sources outside the DATASUS FTP (VIGITEL, PNS, PNAD Contínua, POF, Census, SISAB, ANS, ANVISA).</li>
+<li>
+<strong>microdatasus</strong>: the <code>process_*()</code> functions, which label and recode SIM, SINASC, SIH, SIA, CNES and seven SINAN diseases.</li>
+</ul>
+<p><code>datasusr</code> returns the fields as DATASUS publishes them and does not label values. If you need labels, read with <code>datasusr</code> and label with one of the others, or use them directly. The <a href="https://strategicprojects.github.io/datasusr/articles/comparison.html">comparison article</a> has the details.</p>
+</div>
+<div class="section level2">
 <h2 id="progress-messages">Progress messages<a class="anchor" aria-label="anchor" href="#progress-messages"></a>
 </h2>
 <p>All functions emit <code>cli</code> progress messages by default. Suppress them with <code>verbose = FALSE</code>.</p>
@@ -262,11 +385,13 @@
 <div class="developers">
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
-<li>Andre Leite <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0000-0002-4718-9766" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
+<li>André Leite <br><small class="roles"> Author, maintainer </small> <a href="https://orcid.org/0000-0002-4718-9766" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li>Marcos Wasiliew <br><small class="roles"> Author </small> <a href="https://orcid.org/0009-0004-4694-3159" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li>Hugo Vasconcelos <br><small class="roles"> Author </small> <a href="https://orcid.org/0000-0001-6249-0920" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li>Carlos Amorim <br><small class="roles"> Author </small> <a href="https://orcid.org/0000-0001-6315-8305" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li>Diogo Bezerra <br><small class="roles"> Author </small> <a href="https://orcid.org/0000-0002-1216-8674" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
+<li>Júlia Nascimento Barreto <br><small class="roles"> Author </small> <a href="https://orcid.org/0009-0004-2851-7770" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
+<li>Hortênsia Nunes Braz de Oliveira <br><small class="roles"> Author </small> <a href="https://orcid.org/0009-0002-3638-7211" target="orcid.widget" aria-label="ORCID" class="external-link"><span class="fab fa-orcid orcid" aria-hidden="true"></span></a>  </li>
 <li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>
@@ -274,7 +399,9 @@
 <div class="dev-status">
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
+<li><a href="https://CRAN.R-project.org/package=datasusr" class="external-link"><img src="https://www.r-pkg.org/badges/version/datasusr" alt="CRAN status"></a></li>
 <li><a href="https://github.com/StrategicProjects/datasusr/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/StrategicProjects/datasusr/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
+<li><a href="https://app.codecov.io/gh/StrategicProjects/datasusr" class="external-link"><img src="https://codecov.io/gh/StrategicProjects/datasusr/graph/badge.svg" alt="Codecov test coverage"></a></li>
 </ul>
 </div>
 
@@ -283,7 +410,7 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Andre Leite, Marcos Wasiliew, Hugo Vasconcelos, Carlos Amorim, Diogo Bezerra.</p>
+  <p>Developed by André Leite, Marcos Wasiliew, Hugo Vasconcelos, Carlos Amorim, Diogo Bezerra, Júlia Nascimento Barreto, Hortênsia Nunes Braz de Oliveira.</p>
 </div>
 
 <div class="pkgdown-footer-right">
