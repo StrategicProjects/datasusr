@@ -3,7 +3,13 @@
  * The Rust side decompresses and parses the file; this file allocates the R
  * vectors and creates the R strings.  No R API is called from Rust: numeric
  * values are written straight into the vectors, character values come back
- * per batch as byte ranges. */
+ * per batch as byte ranges.
+ *
+ * The file is read in one pass, so the vectors are allocated before the
+ * number of rows and the type of every numeric column are known: for the
+ * record count declared in the header, and as integer.  A column that turns
+ * out to need doubles is converted when the first such value shows up, and
+ * the vectors are shortened at the end if records were deleted or missing. */
 
 #include <R.h>
 #include <Rinternals.h>
@@ -44,6 +50,14 @@ int dsr_col_type(const dsr_handle *h, size_t i);
 size_t dsr_n_warnings(const dsr_handle *h);
 const char *dsr_warning(const dsr_handle *h, size_t i, size_t *len);
 size_t dsr_next_batch(dsr_handle *h, void *const *dest, size_t row_offset, size_t max_rows);
+size_t dsr_rows(const dsr_handle *h);
+size_t dsr_promoted_col(const dsr_handle *h);
+const char *dsr_last_error(const dsr_handle *h, size_t *len);
+
+/* Results of dsr_next_batch() that are not a number of rows. */
+#define DSR_ERROR ((size_t) SIZE_MAX)
+#define DSR_PROMOTED ((size_t) SIZE_MAX - 1)
+#define DSR_RESTART ((size_t) SIZE_MAX - 2)
 const uint32_t *dsr_text(const dsr_handle *h, size_t col, const char **arena,
                          const uint32_t **ends, size_t *n_values);
 
@@ -78,6 +92,37 @@ static cetype_t get_encoding_ce(const char *encoding) {
         return CE_NATIVE;
     }
     return CE_LATIN1;
+}
+
+/* Allocate the vector of every column, for `n_rows` rows and the type the
+   reader currently gives the column, and store them in `out`.  `dest[c]` is
+   the data pointer of column `c`, NULL for character columns. */
+static void alloc_columns(const dsr_handle *h, SEXP out, void **dest, size_t n_rows) {
+    size_t n_cols = dsr_n_cols(h);
+    for (size_t c = 0; c < n_cols; c++) {
+        SEXP col;
+        switch (dsr_col_type(h, c)) {
+        case COL_INTEGER:
+        case COL_DATE:
+            col = PROTECT(allocVector(INTSXP, (R_xlen_t) n_rows));
+            dest[c] = INTEGER(col);
+            break;
+        case COL_DOUBLE:
+            col = PROTECT(allocVector(REALSXP, (R_xlen_t) n_rows));
+            dest[c] = REAL(col);
+            break;
+        case COL_LOGICAL:
+            col = PROTECT(allocVector(LGLSXP, (R_xlen_t) n_rows));
+            dest[c] = LOGICAL(col);
+            break;
+        default:
+            col = PROTECT(allocVector(STRSXP, (R_xlen_t) n_rows));
+            dest[c] = NULL;
+            break;
+        }
+        SET_VECTOR_ELT(out, (R_xlen_t) c, col);
+        UNPROTECT(1);
+    }
 }
 
 SEXP c_read_datasus_dbc(
@@ -123,86 +168,52 @@ SEXP c_read_datasus_dbc(
     }
     R_SetExternalPtrAddr(handle, h);
 
-    for (size_t i = 0; i < dsr_n_warnings(h); i++) {
-        size_t len;
-        const char *msg = dsr_warning(h, i, &len);
-        warning("%.*s", (int) len, msg);
-    }
-
-    size_t n_rows = dsr_n_rows(h);
+    size_t n_alloc = dsr_n_rows(h);
     size_t n_cols = dsr_n_cols(h);
-
-    if (verbose) {
-        switch (dsr_container(h)) {
-        case 0:
-            Rprintf("Input already looks like a complete DBF file; skipping blast()\n");
-            break;
-        case 1:
-            Rprintf("Input looks like a truncated plain DBF file; reading available records\n");
-            break;
-        case 2:
-            Rprintf("DBC decompressed successfully from record area\n");
-            Rprintf("Decompressed record bytes: %zu\n", dsr_records_len(h));
-            break;
-        default:
-            Rprintf("Whole-file DBC decompressed successfully\n");
-            break;
-        }
-        Rprintf("DBF rows: %zu\n", n_rows);
-        Rprintf("DBF fields: %zu\n", dsr_n_fields(h));
-        Rprintf("Selected fields: %zu\n", n_cols);
-    }
 
     SEXP out = PROTECT(allocVector(VECSXP, (R_xlen_t) n_cols));
     SEXP out_names = PROTECT(allocVector(STRSXP, (R_xlen_t) n_cols));
     void **dest = (void **) R_alloc(n_cols ? n_cols : 1, sizeof(void *));
-    int has_text = 0;
 
     for (size_t c = 0; c < n_cols; c++) {
-        SEXP col;
-        switch (dsr_col_type(h, c)) {
-        case COL_INTEGER:
-            col = PROTECT(allocVector(INTSXP, (R_xlen_t) n_rows));
-            dest[c] = INTEGER(col);
-            break;
-        case COL_DOUBLE:
-            col = PROTECT(allocVector(REALSXP, (R_xlen_t) n_rows));
-            dest[c] = REAL(col);
-            break;
-        case COL_LOGICAL:
-            col = PROTECT(allocVector(LGLSXP, (R_xlen_t) n_rows));
-            dest[c] = LOGICAL(col);
-            break;
-        case COL_DATE: {
-            col = PROTECT(allocVector(INTSXP, (R_xlen_t) n_rows));
-            dest[c] = INTEGER(col);
-            SEXP cls = PROTECT(mkString("Date"));
-            classgets(col, cls);
-            UNPROTECT(1);
-            break;
-        }
-        default:
-            col = PROTECT(allocVector(STRSXP, (R_xlen_t) n_rows));
-            dest[c] = NULL;
-            has_text = 1;
-            break;
-        }
-        SET_VECTOR_ELT(out, (R_xlen_t) c, col);
-
         size_t len;
         const char *name = dsr_col_name(h, c, &len);
         SET_STRING_ELT(out_names, (R_xlen_t) c, mkCharLenCE(name, (int) len, CE_UTF8));
-        UNPROTECT(1);
     }
+    alloc_columns(h, out, dest, n_alloc);
 
     /* Holds the R strings of the distinct values of one column and batch. */
-    SEXP uniq = PROTECT(allocVector(STRSXP, has_text ? BATCH_ROWS : 0));
+    SEXP uniq = PROTECT(allocVector(STRSXP, BATCH_ROWS));
 
     size_t done = 0;
     for (;;) {
         size_t n = dsr_next_batch(h, dest, done, BATCH_ROWS);
-        if (n == SIZE_MAX) {
-            error("Internal error while parsing DBF records.");
+        if (n == DSR_ERROR) {
+            size_t len;
+            const char *msg = dsr_last_error(h, &len);
+            error("%.*s", (int) len, msg);
+        }
+        if (n == DSR_PROMOTED) {
+            /* An integer column needs doubles from here on. */
+            size_t c = dsr_promoted_col(h);
+            SEXP old = VECTOR_ELT(out, (R_xlen_t) c);
+            SEXP col = PROTECT(allocVector(REALSXP, (R_xlen_t) n_alloc));
+            const int *from = INTEGER(old);
+            double *to = REAL(col);
+            for (size_t r = 0; r < done; r++) {
+                to[r] = from[r] == NA_INTEGER ? NA_REAL : (double) from[r];
+            }
+            SET_VECTOR_ELT(out, (R_xlen_t) c, col);
+            dest[c] = to;
+            UNPROTECT(1);
+            continue;
+        }
+        if (n == DSR_RESTART) {
+            /* The file has another layout than it seemed: start over. */
+            n_alloc = dsr_n_rows(h);
+            alloc_columns(h, out, dest, n_alloc);
+            done = 0;
+            continue;
         }
         if (n == 0) {
             break;
@@ -241,7 +252,43 @@ SEXP c_read_datasus_dbc(
         R_CheckUserInterrupt();
     }
 
-    handle_finalizer(handle);
+    size_t n_rows = done;
+
+    /* Fewer rows than allocated for: deleted records, or a file shorter
+       than its header says. */
+    for (size_t c = 0; c < n_cols; c++) {
+        SEXP col = VECTOR_ELT(out, (R_xlen_t) c);
+        if (n_rows < n_alloc) {
+            col = xlengthgets(col, (R_xlen_t) n_rows);
+            SET_VECTOR_ELT(out, (R_xlen_t) c, col);
+        }
+        if (dsr_col_type(h, c) == COL_DATE) {
+            SEXP cls = PROTECT(mkString("Date"));
+            classgets(col, cls);
+            UNPROTECT(1);
+        }
+    }
+
+    if (verbose) {
+        switch (dsr_container(h)) {
+        case 0:
+            Rprintf("Input already looks like a complete DBF file; skipping blast()\n");
+            break;
+        case 1:
+            Rprintf("Input looks like a truncated plain DBF file; reading available records\n");
+            break;
+        case 2:
+            Rprintf("DBC decompressed successfully from record area\n");
+            Rprintf("Decompressed record bytes: %zu\n", dsr_records_len(h));
+            break;
+        default:
+            Rprintf("Whole-file DBC decompressed successfully\n");
+            break;
+        }
+        Rprintf("DBF rows: %zu\n", n_rows);
+        Rprintf("DBF fields: %zu\n", dsr_n_fields(h));
+        Rprintf("Selected fields: %zu\n", n_cols);
+    }
 
     setAttrib(out, R_NamesSymbol, out_names);
     SEXP df_cls = PROTECT(mkString("data.frame"));
@@ -251,6 +298,16 @@ SEXP c_read_datasus_dbc(
     INTEGER(row_names)[0] = NA_INTEGER;
     INTEGER(row_names)[1] = -(int) n_rows;
     setAttrib(out, R_RowNamesSymbol, row_names);
+
+    /* Problems that do not stop the read are known only at the end. */
+    size_t n_warnings = dsr_n_warnings(h);
+    for (size_t i = 0; i < n_warnings; i++) {
+        size_t len;
+        const char *msg = dsr_warning(h, i, &len);
+        warning("%.*s", (int) len, msg);
+    }
+
+    handle_finalizer(handle);
 
     UNPROTECT(6);
     return out;

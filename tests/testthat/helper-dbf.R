@@ -22,3 +22,30 @@ make_dbf <- function(fields, records, n_records = length(records),
   path
 }
 `%||%` <- function(a, b) if (is.null(a)) b else a
+
+# PKWare DCL stream that stores `bytes` as literals: 8-bit literal flag (0),
+# 8-bit dictionary size (4), one raw literal per byte (flag bit 0 + 8 data
+# bits), then the end code (length 519).  `end = FALSE` leaves the end code
+# out, which makes the stream run out of input after the last byte.
+dcl_literals <- function(bytes, end = TRUE) {
+  b <- as.integer(bytes)
+  lit <- outer(b, 0:7, function(x, k) bitwAnd(bitwShiftR(x, k), 1L))
+  bits <- c(
+    as.integer(intToBits(0))[1:8], as.integer(intToBits(4))[1:8],
+    as.vector(rbind(0L, t(lit))),
+    if (end) c(1L, rep(0L, 7), rep(1L, 8))
+  )
+  bits <- c(bits, rep(0L, (-length(bits)) %% 8L))
+  as.raw(colSums(matrix(bits, nrow = 8) * 2^(0:7)))
+}
+
+# A DBC file (header, 4 CRC bytes, compressed record area) with the given
+# fields and records; arguments as in make_dbf().
+make_dbc <- function(fields, records, n_records = length(records),
+                     path = tempfile(fileext = ".dbc")) {
+  plain <- make_dbf(fields, records, n_records = n_records)
+  header <- readBin(plain, "raw", 32L + 32L * length(fields) + 1L)
+  body <- unlist(lapply(records, charToRaw))
+  writeBin(c(header, raw(4), dcl_literals(body)), path)
+  path
+}

@@ -160,17 +160,23 @@ microdatasus 3.0.0):
 
 | File | Rows × columns | | datasusr | healthbR | microdatasus |
 |---|---|---|---|---|---|
-| `RDPE2401.dbc` (SIH) | 50,175 × 113 | seconds | **0.34** | 0.40 | 0.53 |
-| | | peak memory, MB | 164 | 140 | 161 |
-| `DOSP2022.dbc` (SIM) | 354,056 × 87 | seconds | **2.05** | 2.55 | 2.80 |
-| | | peak memory, MB | 460 | 391 | 394 |
-| `PAPE2401.dbc` (SIA) | 1,281,691 × 60 | seconds | **3.42** | 6.57 | 6.61 |
-| | | peak memory, MB | 762 | 773 | 827 |
+| `RDPE2401.dbc` (SIH) | 50,175 × 113 | seconds | **0.27** | 0.38 | 0.51 |
+| | | peak memory, MB | 163 | 140 | 160 |
+| `PFPE2402.dbc` (CNES) | 207,921 × 40 | seconds | **0.68** | 1.11 | 1.21 |
+| | | peak memory, MB | 247 | 207 | 222 |
+| `DOSP2022.dbc` (SIM) | 354,056 × 87 | seconds | **1.70** | 2.50 | 2.88 |
+| | | peak memory, MB | 451 | 390 | 394 |
+| `SPPE2601.dbc` (SIH) | 792,024 × 37 | seconds | **1.05** | 2.45 | 2.56 |
+| | | peak memory, MB | 351 | 366 | 372 |
+| `PAPE2401.dbc` (SIA) | 1,281,691 × 60 | seconds | **2.86** | 6.61 | 6.79 |
+| | | peak memory, MB | 757 | 774 | 827 |
 
-`datasusr` is 1.2 to 1.9 times faster, with peak memory within 20% of the
-others. Reading three of the 60 columns of the largest file with `select`
-takes 1.4 s and peaks at 159 MB, because columns that are not selected are
-never built. The script is in
+`datasusr` is 1.4 to 2.3 times faster than `healthbR` and 1.7 to 2.4 times
+faster than `microdatasus`; the gap grows with the file. Its peak memory is
+up to 19% above `healthbR`'s on the three smaller files and slightly below on
+the two larger. Reading three of the 60 columns of the largest file with
+`select` takes 0.8 s and peaks at 159 MB, because columns that are not
+selected are never built. The script is in
 [`benchmarks/readers.R`](https://github.com/StrategicProjects/datasusr/blob/main/benchmarks/readers.R).
 
 What each package offers beyond reading:

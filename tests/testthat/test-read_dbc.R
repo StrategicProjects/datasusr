@@ -285,3 +285,105 @@ test_that("verbose = TRUE describes the container and the result", {
   expect_equal(compressed$out$x, "X")
   expect_match(compressed$text, "decompressed successfully")
 })
+
+test_that("a DBC is read in one pass: types and row count settle on the way", {
+  fields <- list(
+    list(name = "N", type = "N", len = 4),
+    list(name = "C", type = "C", len = 1),
+    list(name = "M", type = "N", len = 3),
+    list(name = "D", type = "D", len = 8),
+    list(name = "K", type = "N", len = 2)
+  )
+  records <- c(
+    "    1a  720240115 1",
+    "*   2b  820240116 2", # deleted
+    "     c   20240230 3", # blank numbers, invalid date
+    "  1.5d  920240117 4", # N needs a double from here on
+    "    4e9e920240118 5", # M needs a double from here on
+    "    5f 1020240119 6"
+  )
+  dbc <- make_dbc(fields, records)
+  plain <- make_dbf(fields, records)
+
+  x <- rd(dbc, parse_dates = TRUE)
+  expect_equal(nrow(x), 5L)
+  expect_type(x$n, "double")
+  expect_equal(x$n, c(1, NA, 1.5, 4, 5))
+  expect_type(x$m, "double")
+  expect_equal(x$m, c(7, NA, 9, 9e9, 10))
+  expect_type(x$k, "integer")
+  expect_equal(x$k, c(1L, 3L, 4L, 5L, 6L))
+  expect_s3_class(x$d, "Date")
+  expect_equal(x$d, as.Date(c("2024-01-15", NA, "2024-01-17", "2024-01-18", "2024-01-19")))
+  expect_equal(x$c, c("a", "c", "d", "e", "f"))
+
+  # the compressed and the plain file give the same tibble, whatever the options
+  expect_identical(x, rd(plain, parse_dates = TRUE))
+  expect_identical(rd(dbc), rd(plain))
+  expect_identical(rd(dbc, guess_types = FALSE), rd(plain, guess_types = FALSE))
+  expect_identical(rd(dbc, select = c("m", "c")), rd(plain, select = c("m", "c")))
+  for (n in 1:5) {
+    expect_identical(rd(dbc, n_max = n), rd(plain, n_max = n))
+  }
+  # with n_max = 3 the value that needs a double is never reached
+  expect_type(rd(dbc, n_max = 2)$n, "integer")
+  expect_type(rd(dbc, n_max = 3)$n, "double")
+
+  # a header announcing more records than the stream holds
+  short <- make_dbc(fields, records, n_records = 9L)
+  expect_warning(y <- rd(short), "declares 9 records but only 6")
+  expect_identical(y, rd(dbc))
+
+  # a stream cut short is an error, not a partial table
+  bytes <- readBin(dbc, "raw", file.size(dbc))
+  cut <- tempfile(fileext = ".dbc")
+  writeBin(bytes[seq_len(length(bytes) - 12L)], cut)
+  expect_error(rd(cut))
+})
+
+test_that("text columns with mostly distinct values are read without the dictionary", {
+  fields <- list(
+    list(name = "ID", type = "C", len = 5),
+    list(name = "N", type = "N", len = 4)
+  )
+  ids <- sprintf("%05d", 1:3000)
+  num <- rep("   1", 3000)
+  # the value that needs a double ends the first batch after 1500 rows, all
+  # distinct: from then on the column is read value by value
+  num[1501] <- " 1.5"
+  dbc <- make_dbc(fields, paste0(" ", ids, num))
+
+  x <- rd(dbc)
+  expect_equal(x$id, ids)
+  expect_type(x$n, "double")
+  expect_equal(x$n[1500:1502], c(1, 1.5, 1))
+})
+
+test_that("a file compressed as a whole, header included, is read", {
+  fields <- list(list(name = "X", type = "C", len = 1), list(name = "N", type = "N", len = 2))
+  plain <- make_dbf(fields, c(" A 1", " B 2"))
+  whole <- tempfile(fileext = ".dbc")
+  writeBin(dcl_literals(readBin(plain, "raw", file.size(plain))), whole)
+
+  expect_identical(rd(whole), rd(plain))
+  printed <- capture.output(
+    suppressMessages(read_datasus_dbc(whole, verbose = TRUE))
+  )
+  expect_match(paste(printed, collapse = "\n"), "Whole-file DBC")
+})
+
+test_that("a stream that breaks after rows were read does not leave them behind", {
+  fields <- list(list(name = "X", type = "C", len = 7))
+  # 40,000 records in a stream with no end: the first 32,768 decompress and
+  # are read before the reader finds out that the stream is broken
+  body <- charToRaw(paste0(sprintf(" %07d", 1:40000), collapse = ""))
+  stream <- dcl_literals(body, end = FALSE)
+  plain <- make_dbf(fields, " 0000000", n_records = 100000L)
+  header <- readBin(plain, "raw", 32L + 32L + 1L)
+  broken <- tempfile(fileext = ".dbc")
+  writeBin(c(header, as.raw(rep(0xFF, 4)), stream), broken)
+
+  # the rows already read are dropped, the other layouts are tried and,
+  # none fitting, the file is refused
+  expect_error(rd(broken), "Failed to decompress DBC record area")
+})

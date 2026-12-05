@@ -10,7 +10,7 @@ crate-type = ["staticlib"]
 name = "datasusrs"
 
 [dependencies]
-datasus-core = "=0.2.0"
+datasus-core = "=0.3.0"
 
 [profile.release]
 lto = true

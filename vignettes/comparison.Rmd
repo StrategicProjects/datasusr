@@ -47,8 +47,8 @@ from Mark Adler's `blast`. What differs is what happens next.
   `microdatasus` exports this as `read_dbc()`; in `healthbR` it is an
   internal step of the `<module>_data()` functions, which then convert the
   columns to the types listed in the module's metadata.
-- `datasusr` decompresses the records in a stream and parses them, a batch
-  at a time, into the R vectors of the result. No temporary file is written
+- `datasusr` decompresses the file once, in a stream, and parses the
+  records, a batch at a time, into the R vectors of the result. No temporary file is written
   and the uncompressed file is never held in memory. Columns left out by
   `select` are not built, numeric fields become integer or double as their
   values require, and `col_types` and `parse_dates` are applied in the same
@@ -64,17 +64,22 @@ operating system (macOS arm64, 16 GB, R 4.6.0, December 2026).
 
 | File | Rows × columns | | datasusr | healthbR | microdatasus |
 |---|---|---|---|---|---|
-| `RDPE2401.dbc` (SIH, 3.7 MB) | 50,175 × 113 | seconds | 0.34 | 0.40 | 0.53 |
-| | | peak memory, MB | 164 | 140 | 161 |
-| `DOSP2022.dbc` (SIM, 28.6 MB) | 354,056 × 87 | seconds | 2.05 | 2.55 | 2.80 |
-| | | peak memory, MB | 460 | 391 | 394 |
-| `PAPE2401.dbc` (SIA, 44.2 MB) | 1,281,691 × 60 | seconds | 3.42 | 6.57 | 6.61 |
-| | | peak memory, MB | 762 | 773 | 827 |
+| `RDPE2401.dbc` (SIH, 3.7 MB) | 50,175 × 113 | seconds | 0.27 | 0.38 | 0.51 |
+| | | peak memory, MB | 163 | 140 | 160 |
+| `PFPE2402.dbc` (CNES, 10.5 MB) | 207,921 × 40 | seconds | 0.68 | 1.11 | 1.21 |
+| | | peak memory, MB | 247 | 207 | 222 |
+| `DOSP2022.dbc` (SIM, 28.6 MB) | 354,056 × 87 | seconds | 1.70 | 2.50 | 2.88 |
+| | | peak memory, MB | 451 | 390 | 394 |
+| `SPPE2601.dbc` (SIH, 15.5 MB) | 792,024 × 37 | seconds | 1.05 | 2.45 | 2.56 |
+| | | peak memory, MB | 351 | 366 | 372 |
+| `PAPE2401.dbc` (SIA, 44.2 MB) | 1,281,691 × 60 | seconds | 2.86 | 6.61 | 6.79 |
+| | | peak memory, MB | 757 | 774 | 827 |
 
-`datasusr` is 1.2 to 1.9 times faster than `healthbR` and 1.4 to 1.9 times
-faster than `microdatasus`. Its peak memory is 17% above `healthbR`'s on the
-two smaller files and slightly below on the largest. An R session with any of
-the three packages loaded and no file read takes about 90 MB.
+`datasusr` is 1.4 to 2.3 times faster than `healthbR` and 1.7 to 2.4 times
+faster than `microdatasus`, and the gap grows with the file. Its peak memory
+is 16 to 19% above `healthbR`'s on the three smaller files and 2 to 4% below
+on the two larger. An R session with any of the three packages loaded and no
+file read takes about 90 MB.
 
 For `healthbR` the function timed is the internal `.read_dbc()`, which is
 what its `<module>_data()` functions call for each file; for the others,
@@ -89,8 +94,8 @@ columns of `PAPE2401.dbc`:
 read_datasus_dbc("PAPE2401.dbc", select = c("pa_coduni", "pa_proc_id", "pa_qtdapr"))
 ```
 
-takes 1.4 s and peaks at 159 MB. `microdatasus::read_dbc()` has no column
-argument, so the same three columns cost a full read: 6.6 s and 827 MB.
+takes 0.8 s and peaks at 159 MB. `microdatasus::read_dbc()` has no column
+argument, so the same three columns cost a full read: 6.8 s and 827 MB.
 
 ## What each package covers
 
