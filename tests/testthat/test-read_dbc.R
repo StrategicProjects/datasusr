@@ -340,3 +340,50 @@ test_that("a DBC is read in one pass: types and row count settle on the way", {
   writeBin(bytes[seq_len(length(bytes) - 12L)], cut)
   expect_error(rd(cut))
 })
+
+test_that("text columns with mostly distinct values are read without the dictionary", {
+  fields <- list(
+    list(name = "ID", type = "C", len = 5),
+    list(name = "N", type = "N", len = 4)
+  )
+  ids <- sprintf("%05d", 1:3000)
+  num <- rep("   1", 3000)
+  # the value that needs a double ends the first batch after 1500 rows, all
+  # distinct: from then on the column is read value by value
+  num[1501] <- " 1.5"
+  dbc <- make_dbc(fields, paste0(" ", ids, num))
+
+  x <- rd(dbc)
+  expect_equal(x$id, ids)
+  expect_type(x$n, "double")
+  expect_equal(x$n[1500:1502], c(1, 1.5, 1))
+})
+
+test_that("a file compressed as a whole, header included, is read", {
+  fields <- list(list(name = "X", type = "C", len = 1), list(name = "N", type = "N", len = 2))
+  plain <- make_dbf(fields, c(" A 1", " B 2"))
+  whole <- tempfile(fileext = ".dbc")
+  writeBin(dcl_literals(readBin(plain, "raw", file.size(plain))), whole)
+
+  expect_identical(rd(whole), rd(plain))
+  printed <- capture.output(
+    suppressMessages(read_datasus_dbc(whole, verbose = TRUE))
+  )
+  expect_match(paste(printed, collapse = "\n"), "Whole-file DBC")
+})
+
+test_that("a stream that breaks after rows were read does not leave them behind", {
+  fields <- list(list(name = "X", type = "C", len = 7))
+  # 40,000 records in a stream with no end: the first 32,768 decompress and
+  # are read before the reader finds out that the stream is broken
+  body <- charToRaw(paste0(sprintf(" %07d", 1:40000), collapse = ""))
+  stream <- dcl_literals(body, end = FALSE)
+  plain <- make_dbf(fields, " 0000000", n_records = 100000L)
+  header <- readBin(plain, "raw", 32L + 32L + 1L)
+  broken <- tempfile(fileext = ".dbc")
+  writeBin(c(header, as.raw(rep(0xFF, 4)), stream), broken)
+
+  # the rows already read are dropped, the other layouts are tried and,
+  # none fitting, the file is refused
+  expect_error(rd(broken), "Failed to decompress DBC record area")
+})
