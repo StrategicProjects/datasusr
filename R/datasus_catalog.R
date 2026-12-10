@@ -45,19 +45,6 @@
   )
 }
 
-#' Internal DATASUS program catalog
-#'
-#' @return A tibble.
-#' @noRd
-.datasus_programs_tbl <- function() {
-  tibble::tribble(
-    ~file_type, ~description,                                  ~scope,
-    "TABWIN",   "TABWIN - Tabulador de dados para Windows",    "BR",
-    "TABNET",   "TABNET - Tabulador de dados para internet",   "BR",
-    "TABDOS",   "TABDOS - Tabulador de dados para DOS",        "BR"
-  )
-}
-
 #' Internal DATASUS file type catalog
 #'
 #' @return A tibble.
