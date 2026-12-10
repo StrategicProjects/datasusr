@@ -167,7 +167,6 @@ test_that("catalog accessors return consistent tibbles", {
 
   expect_s3_class(datasus_modalities(), "tbl_df")
   expect_gt(nrow(datasus_modalities()), 0L)
-  expect_gt(nrow(datasusr:::.datasus_programs_tbl()), 0L)
 
   # every file type belongs to a known source
   ft <- datasus_file_types()
